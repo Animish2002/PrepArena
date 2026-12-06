@@ -260,7 +260,7 @@ export default function SubjectPage() {
       {/* ── Library link ──────────────────────────────────────────────────── */}
       {libraryCount > 0 && (
         <Link
-          to={`/library?subject=${subject}`}
+          to="/learn"
           className="flex items-center gap-3 p-4 rounded-2xl bg-(--color-accent)/5 border border-(--color-accent)/20 hover:border-(--color-accent)/50 transition-colors"
         >
           <span className="p-2 rounded-xl bg-(--color-accent)/10 text-(--color-accent)">
@@ -269,7 +269,7 @@ export default function SubjectPage() {
           <span className="flex-1">
             <span className="block text-sm font-semibold text-(--color-text-primary)">Video lectures & notes</span>
             <span className="block text-xs text-(--color-text-secondary)">
-              {libraryCount} item{libraryCount === 1 ? '' : 's'} in the library
+              {libraryCount} item{libraryCount === 1 ? '' : 's'} in Learn
             </span>
           </span>
           <IconArrowRight size={16} className="text-(--color-accent)" />

@@ -1,12 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { IconBrandYoutube, IconLoader2, IconPlayerPlay, IconPlus, IconTrash } from '@tabler/icons-react'
+import { IconBrandYoutube, IconFolder, IconLoader2, IconPlayerPlay, IconPlus, IconSettings, IconTrash } from '@tabler/icons-react'
 import { singleVideoIdOf, type PlaylistSummary, type SubjectId } from '@preParena/shared'
 import { apiErrorMessage } from '../lib/api'
 import { formatClock, formatHours, learningApi } from '../lib/learning'
 import { SUBJECTS, subjectLabel } from '../lib/subjects'
 import ProgressBar from '../components/ui/ProgressBar'
+import AdminPanel from '../components/library/AdminPanel'
+import { CourseCard, useCourses } from '../components/library/UploadedCourses'
+import { fetchLibrary, type LibraryItem } from '../lib/library'
 
 function AddPlaylistForm({ onAdded }: { onAdded: (playlistId: string) => void }) {
   const [url, setUrl] = useState('')
@@ -163,13 +166,29 @@ export default function LearnPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // Uploaded (R2) videos and notes, grouped into courses by folder
+  const [uploads, setUploads] = useState<LibraryItem[] | null>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [manageOpen, setManageOpen] = useState(false)
+  const courses = useCourses(uploads)
+
+  const loadUploads = useCallback(() => {
+    fetchLibrary()
+      .then((d) => {
+        setUploads(d.items.filter((i) => i.source === 'r2'))
+        setIsAdmin(d.isAdmin)
+      })
+      .catch(() => setUploads([]))
+  }, [])
+
   useEffect(() => {
     learningApi
       .list()
       .then(setPlaylists)
       .catch((err) => setError(apiErrorMessage(err, 'Could not load your playlists')))
       .finally(() => setLoading(false))
-  }, [])
+    loadUploads()
+  }, [loadUploads])
 
   async function remove(id: string) {
     const previous = playlists
@@ -184,16 +203,31 @@ export default function LearnPage() {
 
   return (
     <div className="max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-(--color-text-primary)">Learn</h1>
-        <p className="text-sm text-(--color-text-secondary) mt-1">
-          Video courses with progress saved as you watch
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+        <div className="flex-1">
+          <h1 className="text-2xl font-bold text-(--color-text-primary)">Learn</h1>
+          <p className="text-sm text-(--color-text-secondary) mt-1">
+            Video courses and notes with progress saved as you go
+          </p>
+        </div>
+        {isAdmin && (
+          <button
+            onClick={() => setManageOpen(true)}
+            className="flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-xl border border-(--color-border) bg-(--color-surface) text-(--color-text-primary) hover:border-(--color-accent)/50 transition-colors"
+          >
+            <IconSettings size={16} /> Manage uploads
+          </button>
+        )}
       </div>
 
       <AddPlaylistForm onAdded={(id) => navigate(`/learn/${id}`)} />
 
       {error && <p className="text-sm text-red-500">{error}</p>}
+
+      <h2 className="flex items-center gap-2 text-sm font-semibold text-(--color-text-primary)">
+        <IconBrandYoutube size={18} className="text-red-500" /> YouTube
+        {!loading && <span className="text-xs font-normal text-(--color-text-secondary)">{playlists.length}</span>}
+      </h2>
 
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -216,6 +250,43 @@ export default function LearnPage() {
             <PlaylistCard key={p.id} playlist={p} onRemove={() => remove(p.id)} />
           ))}
         </div>
+      )}
+
+      {/* ── Uploaded videos & notes (Cloudflare R2) ─────────────────────────── */}
+      {(courses.length > 0 || isAdmin) && (
+        <section className="space-y-3 pt-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-(--color-text-primary)">
+            <IconFolder size={18} className="text-(--color-accent)" /> Uploaded videos & notes
+            {uploads && <span className="text-xs font-normal text-(--color-text-secondary)">{courses.length}</span>}
+          </h2>
+          {uploads === null ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <CardSkeleton />
+            </div>
+          ) : courses.length === 0 ? (
+            <button
+              onClick={() => setManageOpen(true)}
+              className="w-full p-6 rounded-2xl border-2 border-dashed border-(--color-border) text-sm text-(--color-text-secondary) hover:border-(--color-accent)/50 hover:text-(--color-text-primary) transition-colors"
+            >
+              Upload videos or PDF / Word / Markdown / text notes, or add files already in your R2 bucket.
+            </button>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {courses.map((c) => (
+                <CourseCard key={c.name} course={c} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {isAdmin && (
+        <AdminPanel
+          open={manageOpen}
+          onClose={() => setManageOpen(false)}
+          collections={courses.map((c) => c.name)}
+          onChanged={loadUploads}
+        />
       )}
     </div>
   )

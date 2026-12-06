@@ -34,7 +34,6 @@ const PAGE_TITLES: Record<string, string> = {
   '/revisions': 'Revisions',
   '/profile': 'Profile',
   '/groups': 'Groups',
-  '/library': 'Library',
 }
 
 interface TopBarProps {

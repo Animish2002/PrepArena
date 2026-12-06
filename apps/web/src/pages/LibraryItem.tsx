@@ -15,7 +15,8 @@ import {
   IconLoader2,
 } from '@tabler/icons-react'
 import VideoPlayer from '../components/library/VideoPlayer'
-import { TypeIcon } from './Library'
+import { TypeIcon } from '../components/library/TypeIcon'
+import { useFocusBreakWatch } from '../hooks/useFocusBreakWatch'
 import {
   SUBJECTS,
   TYPE_META,
@@ -48,6 +49,9 @@ export default function LibraryItemPage() {
   const [isAdmin, setIsAdmin] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
+  // Focus mode counts a long pause as a break, same as the YouTube player
+  const [playing, setPlaying] = useState<boolean | null>(null)
+  useFocusBreakWatch(playing)
   const activeRef = useRef<HTMLAnchorElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
 
@@ -142,8 +146,8 @@ export default function LibraryItemPage() {
     return (
       <div className="max-w-xl mx-auto text-center py-20 space-y-3">
         <p className="text-sm text-(--color-text-secondary)">{error}</p>
-        <Link to="/library" className="text-sm font-medium text-(--color-accent)">
-          Back to library
+        <Link to="/learn" className="text-sm font-medium text-(--color-accent)">
+          Back to Learn
         </Link>
       </div>
     )
@@ -157,10 +161,10 @@ export default function LibraryItemPage() {
     <div className="max-w-7xl mx-auto">
       <div className="flex items-center gap-2 mb-3 text-sm min-w-0">
         <Link
-          to="/library"
+          to="/learn"
           className="flex items-center gap-1 text-(--color-text-secondary) hover:text-(--color-text-primary) shrink-0"
         >
-          <IconArrowLeft size={16} /> Library
+          <IconArrowLeft size={16} /> Learn
         </Link>
         {item && (
           <>
@@ -188,7 +192,8 @@ export default function LibraryItemPage() {
                 startAt={item.progress?.completed ? 0 : (item.progress?.positionSeconds ?? 0)}
                 onProgress={onVideoProgress}
                 onRefreshSource={refreshSource}
-                next={next ? { title: next.title, onGo: () => navigate(`/library/${next.id}`) } : null}
+                onPlayingChange={setPlaying}
+                next={next ? { title: next.title, onGo: () => navigate(`/learn/item/${next.id}`) } : null}
               />
             ) : (
               <Suspense fallback={<ViewerFallback />}>
@@ -273,7 +278,7 @@ export default function LibraryItemPage() {
                 <li key={p.id}>
                   <Link
                     ref={active ? activeRef : undefined}
-                    to={`/library/${p.id}`}
+                    to={`/learn/item/${p.id}`}
                     className={`flex items-center gap-3 px-3 py-2.5 transition-colors ${
                       active ? 'bg-(--color-accent)/10' : 'hover:bg-(--color-bg)'
                     }`}
@@ -327,7 +332,7 @@ export default function LibraryItemPage() {
             setItem({ ...item, ...updated })
             setAll((list) => list.map((i) => (i.id === updated.id ? { ...i, ...updated } : i)))
           }}
-          onDeleted={() => navigate('/library', { replace: true })}
+          onDeleted={() => navigate('/learn', { replace: true })}
         />
       )}
     </div>
@@ -354,7 +359,7 @@ function NavButton({ item, dir }: { item: LibraryItem | null; dir: 'prev' | 'nex
   if (!item) return <div className={`${base} opacity-40 text-xs text-(--color-text-secondary)`}>{dir === 'prev' ? 'First item' : 'Last item'}</div>
   return (
     <Link
-      to={`/library/${item.id}`}
+      to={`/learn/item/${item.id}`}
       className={`${base} hover:bg-(--color-surface) hover:border-(--color-accent)/40 transition-colors ${dir === 'next' ? 'flex-row-reverse text-right' : ''}`}
     >
       {dir === 'prev' ? (

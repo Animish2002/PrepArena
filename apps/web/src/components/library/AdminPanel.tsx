@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   IconX,
   IconUpload,
-  IconBrandYoutube,
   IconFolderDown,
   IconCloudUpload,
   IconCheck,
@@ -17,7 +16,6 @@ import StorageMeter from './StorageMeter'
 import {
   ACCEPT_ATTR,
   SUBJECTS,
-  addYouTube,
   errorMessage,
   extOfName,
   fetchBucketObjects,
@@ -31,7 +29,7 @@ import {
   type StorageUsage,
 } from '../../lib/library'
 
-type Tab = 'upload' | 'youtube' | 'import'
+type Tab = 'upload' | 'import'
 
 interface AdminPanelProps {
   open: boolean
@@ -84,7 +82,6 @@ export default function AdminPanel({ open, onClose, collections, onChanged, init
 
   const tabs: { id: Tab; label: string; icon: typeof IconUpload }[] = [
     { id: 'upload', label: 'Upload', icon: IconUpload },
-    { id: 'youtube', label: 'YouTube', icon: IconBrandYoutube },
     { id: 'import', label: 'From bucket', icon: IconFolderDown },
   ]
 
@@ -102,7 +99,7 @@ export default function AdminPanel({ open, onClose, collections, onChanged, init
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Manage library"
+            aria-label="Manage uploads"
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 40 }}
@@ -111,8 +108,8 @@ export default function AdminPanel({ open, onClose, collections, onChanged, init
           >
             <div className="flex items-center justify-between px-5 pt-4 pb-3">
               <div>
-                <h2 className="text-base font-bold text-(--color-text-primary)">Manage library</h2>
-                <p className="text-xs text-(--color-text-secondary)">Videos and notes are stored in Cloudflare R2</p>
+                <h2 className="text-base font-bold text-(--color-text-primary)">Manage uploads</h2>
+                <p className="text-xs text-(--color-text-secondary)">Uploads go to Cloudflare R2 · add YouTube links on the Learn page</p>
               </div>
               <button
                 onClick={onClose}
@@ -148,9 +145,7 @@ export default function AdminPanel({ open, onClose, collections, onChanged, init
             </div>
 
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-              {tab !== 'youtube' && (
-                <StorageMeter usage={usage} loading={usageLoading} onRefresh={() => loadUsage(true)} />
-              )}
+              <StorageMeter usage={usage} loading={usageLoading} onRefresh={() => loadUsage(true)} />
               {tab === 'upload' && (
                 <UploadTab
                   buckets={buckets}
@@ -163,7 +158,6 @@ export default function AdminPanel({ open, onClose, collections, onChanged, init
                   }}
                 />
               )}
-              {tab === 'youtube' && <YouTubeTab collections={collections} onAdded={onChanged} />}
               {tab === 'import' && <ImportTab buckets={buckets} collections={collections} onImported={onChanged} />}
             </div>
           </motion.div>
@@ -482,108 +476,6 @@ function StatusIcon({ status }: { status: QueueItem['status'] }) {
   if (status === 'uploading')
     return <span className={`${base} bg-(--color-accent)/10 text-(--color-accent)`}><IconLoader2 size={16} className="animate-spin" /></span>
   return <span className={`${base} bg-(--color-surface) text-(--color-text-secondary)`}><IconFile size={16} /></span>
-}
-
-// ─── YouTube ──────────────────────────────────────────────────────────────────
-
-function YouTubeTab({ collections, onAdded }: { collections: string[]; onAdded: () => void }) {
-  const [url, setUrl] = useState('')
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [collection, setCollection] = useState('')
-  const [subject, setSubject] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
-
-  const videoId = useMemo(() => {
-    const m = /(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/.exec(url) ?? /^([\w-]{11})$/.exec(url.trim())
-    return m?.[1] ?? null
-  }, [url])
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setBusy(true)
-    setMsg(null)
-    try {
-      const item = await addYouTube({
-        url,
-        title: title || undefined,
-        description: description || undefined,
-        collection: collection || undefined,
-        subject: subject || undefined,
-      })
-      setMsg({ ok: true, text: `Added “${item.title}”` })
-      setUrl('')
-      setTitle('')
-      setDescription('')
-      onAdded()
-    } catch (err) {
-      setMsg({ ok: false, text: errorMessage(err) })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <form onSubmit={submit} className="space-y-3">
-      <div>
-        <label className={labelCls} htmlFor="yt-url">
-          YouTube link
-        </label>
-        <input
-          id="yt-url"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://www.youtube.com/watch?v=…"
-          className={inputCls}
-          required
-          autoFocus
-        />
-      </div>
-      {videoId && (
-        <div className="flex gap-3 items-center p-2 rounded-xl bg-(--color-bg) border border-(--color-border)">
-          <img
-            src={`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`}
-            alt=""
-            className="w-28 aspect-video object-cover rounded-lg shrink-0"
-          />
-          <p className="text-xs text-(--color-text-secondary)">
-            Video ID <span className="font-mono text-(--color-text-primary)">{videoId}</span>. Leave the title empty to use
-            YouTube's.
-          </p>
-        </div>
-      )}
-      <div>
-        <label className={labelCls} htmlFor="yt-title">
-          Title (optional)
-        </label>
-        <input id="yt-title" value={title} onChange={(e) => setTitle(e.target.value)} className={inputCls} />
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <CollectionField id="yt-collection" value={collection} onChange={setCollection} collections={collections} placeholder="YouTube" />
-        <SubjectField id="yt-subject" value={subject} onChange={setSubject} />
-      </div>
-      <div>
-        <label className={labelCls} htmlFor="yt-desc">
-          Notes (optional)
-        </label>
-        <textarea
-          id="yt-desc"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          rows={3}
-          className={`${inputCls} resize-y`}
-        />
-      </div>
-      {msg && <p className={`text-xs ${msg.ok ? 'text-emerald-500' : 'text-red-500'}`}>{msg.text}</p>}
-      <div className="flex justify-end">
-        <button type="submit" disabled={busy || !url.trim()} className={primaryBtn}>
-          {busy ? <IconLoader2 size={15} className="animate-spin" /> : <IconBrandYoutube size={15} />}
-          Add video
-        </button>
-      </div>
-    </form>
-  )
 }
 
 // ─── Import from bucket ───────────────────────────────────────────────────────

@@ -44,12 +44,21 @@ interface VideoPlayerProps {
   /** asked when the signed URL has likely expired; resolves to a fresh one */
   onRefreshSource?: () => Promise<string | null>
   next?: { title: string; onGo: () => void } | null
+  onPlayingChange?: (playing: boolean) => void
 }
 
 type DocWithWebkit = Document & { webkitFullscreenElement?: Element }
 type VideoWithWebkit = HTMLVideoElement & { webkitEnterFullscreen?: () => void }
 
-export default function VideoPlayer({ src, title, startAt = 0, onProgress, onRefreshSource, next }: VideoPlayerProps) {
+export default function VideoPlayer({
+  src,
+  title,
+  startAt = 0,
+  onProgress,
+  onRefreshSource,
+  next,
+  onPlayingChange,
+}: VideoPlayerProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
@@ -394,10 +403,12 @@ export default function VideoPlayer({ src, title, startAt = 0, onProgress, onRef
         onTimeUpdate={onTimeUpdate}
         onPlay={() => {
           setPlaying(true)
+          onPlayingChange?.(true)
           poke()
         }}
         onPause={() => {
           setPlaying(false)
+          onPlayingChange?.(false)
           setShowControls(true)
           report(true)
         }}

@@ -1,3 +1,4 @@
+import { SUBJECTS as SUBJECT_DEFS } from '@preParena/shared'
 import api from './api'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -73,18 +74,8 @@ export interface BucketInfo {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-export const SUBJECTS: { value: string; label: string }[] = [
-  { value: 'dsa', label: 'DSA' },
-  { value: 'sql', label: 'SQL' },
-  { value: 'java', label: 'Java' },
-  { value: 'oops', label: 'OOPs' },
-  { value: 'spring-boot', label: 'Spring Boot' },
-  { value: 'system-design', label: 'System Design' },
-  { value: 'javascript', label: 'JavaScript' },
-  { value: 'react', label: 'React' },
-  { value: 'angular', label: 'Angular' },
-  { value: 'rxjs', label: 'RxJS' },
-]
+// Same subject list as Learn playlists and problems
+export const SUBJECTS: { value: string; label: string }[] = SUBJECT_DEFS.map((s) => ({ value: s.id, label: s.label }))
 
 export const subjectLabel = (v: string | null) => SUBJECTS.find((s) => s.value === v)?.label ?? v
 

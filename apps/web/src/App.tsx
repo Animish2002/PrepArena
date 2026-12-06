@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ThemeProvider } from './context/ThemeContext'
 import AppLayout from './components/layout/AppLayout'
 import LoginPage from './pages/Login'
@@ -23,7 +23,6 @@ import PlaylistPlayerPage from './pages/PlaylistPlayer'
 import RoadmapPage from './pages/Roadmap'
 import RoadmapTrackPage from './pages/RoadmapTrack'
 import RoadmapTopicPage from './pages/RoadmapTopic'
-import LibraryPage from './pages/Library'
 import LibraryItemPage from './pages/LibraryItem'
 import { useAuthStore } from './store/authStore'
 
@@ -43,6 +42,11 @@ function PendingJoinRedirect() {
   }, [isAuthenticated, isLoading, navigate])
 
   return null
+}
+
+function LibraryRedirect() {
+  const { id = '' } = useParams<{ id: string }>()
+  return <Navigate to={`/learn/item/${id}`} replace />
 }
 
 export default function App() {
@@ -75,8 +79,10 @@ export default function App() {
             <Route path="/challenges" element={<ChallengePage />} />
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/subject/:subject" element={<SubjectPage />} />
-            <Route path="/library" element={<LibraryPage />} />
-            <Route path="/library/:id" element={<LibraryItemPage />} />
+            <Route path="/learn/item/:id" element={<LibraryItemPage />} />
+            {/* old Library links */}
+            <Route path="/library" element={<Navigate to="/learn" replace />} />
+            <Route path="/library/:id" element={<LibraryRedirect />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

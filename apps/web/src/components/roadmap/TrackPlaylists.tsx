@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { IconBrandYoutube, IconLoader2, IconPlayerPlay, IconPlus } from '@tabler/icons-react'
+import { IconBrandYoutube, IconFolder, IconLoader2, IconPlayerPlay, IconPlus } from '@tabler/icons-react'
 import type { PlaylistSummary, RoadmapTrack } from '@preParena/shared'
 import { apiErrorMessage } from '../../lib/api'
 import { learningApi } from '../../lib/learning'
 import ProgressBar from '../ui/ProgressBar'
+import { fetchLibrary } from '../../lib/library'
+import { groupCourses, type Course } from '../library/UploadedCourses'
 
 /**
  * Videos for a track: the curated recommendations (one click to import) plus
@@ -15,13 +17,22 @@ export default function TrackPlaylists({ track }: { track: RoadmapTrack }) {
   const [library, setLibrary] = useState<PlaylistSummary[] | null>(null)
   const [adding, setAdding] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Uploaded (R2) courses tagged with one of this track's subjects
+  const [courses, setCourses] = useState<Course[]>([])
 
   useEffect(() => {
     learningApi
       .list()
       .then(setLibrary)
       .catch(() => setLibrary([]))
-  }, [])
+    fetchLibrary()
+      .then((d) => {
+        const subjects = track.subjects as string[]
+        const mine = d.items.filter((i) => i.source === 'r2' && i.subject && subjects.includes(i.subject))
+        setCourses(groupCourses(mine))
+      })
+      .catch(() => setCourses([]))
+  }, [track])
 
   async function add(playlistId: string) {
     setAdding(playlistId)
@@ -45,7 +56,7 @@ export default function TrackPlaylists({ track }: { track: RoadmapTrack }) {
     ...extra.map((p) => ({ id: p.id, title: p.title, channel: p.channelTitle, summary: p })),
   ]
 
-  if (rows.length === 0) {
+  if (rows.length === 0 && courses.length === 0) {
     return (
       <p className="text-sm text-(--color-text-secondary)">
         No videos yet.{' '}
@@ -88,6 +99,25 @@ export default function TrackPlaylists({ track }: { track: RoadmapTrack }) {
               Add to Learn
             </button>
           )}
+        </div>
+      ))}
+      {courses.map((c) => (
+        <div key={`r2:${c.name}`} className="flex items-center gap-3 p-3 rounded-xl border border-(--color-border)">
+          <IconFolder size={20} className="text-(--color-accent) shrink-0" />
+          <div className="flex-1 min-w-0 space-y-1">
+            <p className="text-sm text-(--color-text-primary) line-clamp-2 break-words">{c.name}</p>
+            <p className="text-xs text-(--color-text-secondary) truncate">
+              Uploaded · {c.done}/{c.items.length} done
+            </p>
+            <ProgressBar value={c.done} total={c.items.length} size="h-1" />
+          </div>
+          <Link
+            to={`/learn/item/${c.resume.id}`}
+            className="shrink-0 flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-(--color-accent) text-white hover:opacity-90"
+          >
+            <IconPlayerPlay size={12} />
+            {c.lastTouched ? 'Continue' : 'Start'}
+          </Link>
         </div>
       ))}
       {error && <p className="text-xs text-red-500">{error}</p>}
