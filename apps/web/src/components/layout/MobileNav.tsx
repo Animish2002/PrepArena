@@ -2,18 +2,17 @@ import { NavLink } from 'react-router-dom'
 import {
   IconLayoutDashboard,
   IconCode,
-  IconUsers,
-  IconSwords,
+  IconRoute,
+  IconPlayerPlay,
   IconUser,
-  IconBooks,
 } from '@tabler/icons-react'
 
+// Everything else (revisions, challenges, social pages) is in the slide-out sidebar
 const TABS = [
   { label: 'Home', to: '/dashboard', icon: IconLayoutDashboard },
+  { label: 'Roadmap', to: '/roadmap', icon: IconRoute },
   { label: 'Problems', to: '/problems', icon: IconCode },
-  { label: 'Library', to: '/library', icon: IconBooks },
-  { label: 'Friends', to: '/friends', icon: IconUsers },
-  { label: 'Battles', to: '/battles', icon: IconSwords },
+  { label: 'Learn', to: '/learn', icon: IconPlayerPlay },
   { label: 'Profile', to: '/profile', icon: IconUser },
 ]
 

@@ -16,6 +16,8 @@ import chatRouter, { internalChatRouter } from './routes/chat'
 import leetcodeRouter from './routes/leetcode'
 import tokensRouter from './routes/tokens'
 import extensionRouter from './routes/extension'
+import learningRouter from './routes/learning'
+import roadmapRouter from './routes/roadmap'
 import libraryRouter from './routes/library'
 
 // Durable Object classes must be exported from the main entry point
@@ -61,6 +63,8 @@ app.route('/api/profile', profileRouter)
 app.route('/api/groups', groupsRouter)
 app.route('/api/challenges', challengesRouter)
 app.route('/api/chat', chatRouter)
+app.route('/api/learning', learningRouter)
+app.route('/api/roadmap', roadmapRouter)
 app.route('/internal/battles', internalBattlesRouter)
 app.route('/internal/chat', internalChatRouter)
 

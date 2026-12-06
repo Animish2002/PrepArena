@@ -47,7 +47,21 @@
     {
       "idx": 6,
       "version": "6",
-      "when": 1796569211972,
+      "when": 1796452285000,
+      "tag": "0006_sour_sphinx",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796454479000,
+      "tag": "0007_exotic_wiccan",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796573349829,
       "tag": "0006_tan_dexter_bennett",
       "breakpoints": true
     }

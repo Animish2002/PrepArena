@@ -1,0 +1,135 @@
+import type { RoadmapTrack } from '../types'
+
+const ANGULAR = 'https://angular.dev'
+
+export const angularTrack: RoadmapTrack = {
+  id: 'angular',
+  title: 'Angular',
+  description: 'Components, dependency injection, RxJS and change detection — common in Pune enterprise and services companies.',
+  subjects: ['angular', 'rxjs'],
+  topics: [
+    {
+      id: 'ng-basics',
+      title: 'Components, Templates & Directives',
+      summary: 'Angular’s building blocks and how a component renders.',
+      difficulty: 'beginner',
+      prerequisites: ['typescript'],
+      keyPoints: [
+        'Components, templates and data binding (interpolation, property, event, two-way)',
+        'Lifecycle hooks (ngOnInit, ngOnChanges, ngOnDestroy…)',
+        'Directives vs components; pipes (pure vs impure)',
+        'Standalone components vs NgModules',
+      ],
+      docs: [{ title: 'Angular — Components', url: `${ANGULAR}/guide/components` }],
+      questions: [{ subject: 'angular', topics: ['Angular Basics', 'Components & Lifecycle', 'Directives & Pipes'] }],
+    },
+    {
+      id: 'ng-di',
+      title: 'Services & Dependency Injection',
+      summary: 'Angular’s hierarchical injector and how services are shared.',
+      difficulty: 'intermediate',
+      prerequisites: ['ng-basics'],
+      keyPoints: [
+        'providedIn: root vs component-level providers',
+        'Hierarchical injectors and resolution order',
+        'Injection tokens; inject() vs constructor injection',
+      ],
+      docs: [{ title: 'Angular — Dependency injection', url: `${ANGULAR}/guide/di` }],
+      questions: [{ subject: 'angular', topics: ['Services & DI', 'Dependency Injection'] }],
+    },
+    {
+      id: 'rxjs-observables',
+      title: 'RxJS & Observables',
+      summary: 'Streams of values over time — how Angular handles HTTP, forms and events.',
+      difficulty: 'intermediate',
+      prerequisites: ['js-async'],
+      keyPoints: [
+        'Observable vs Promise; cold vs hot observables',
+        'Subject, BehaviorSubject, ReplaySubject',
+        'Subscribing and unsubscribing (async pipe, takeUntilDestroyed)',
+      ],
+      docs: [
+        { title: 'RxJS — Overview', url: 'https://rxjs.dev/guide/overview' },
+        { title: 'RxJS — Observable', url: 'https://rxjs.dev/guide/observable' },
+      ],
+      questions: [{ subject: 'rxjs', topics: ['RxJS Basics', 'Observables', 'Subjects'] }],
+    },
+    {
+      id: 'rxjs-operators',
+      title: 'RxJS Operators & Patterns',
+      summary: 'Choosing the right flattening operator is a favourite interview question.',
+      difficulty: 'advanced',
+      prerequisites: ['rxjs-observables'],
+      keyPoints: [
+        'switchMap vs mergeMap vs concatMap vs exhaustMap — with a use case each',
+        'combineLatest, forkJoin, withLatestFrom',
+        'catchError, retry and error recovery',
+        'Typeahead search: debounceTime + distinctUntilChanged + switchMap',
+      ],
+      docs: [{ title: 'RxJS — Operators', url: 'https://rxjs.dev/guide/operators' }],
+      questions: [
+        {
+          subject: 'rxjs',
+          topics: ['Operators', 'Combining Streams', 'Error Handling', 'Real-world Patterns', 'Advanced RxJS', 'Patterns'],
+        },
+        { subject: 'angular', topics: ['RxJS Integration'] },
+      ],
+    },
+    {
+      id: 'ng-routing',
+      title: 'Routing & Guards',
+      summary: 'Navigation, lazy-loaded routes and protecting pages.',
+      difficulty: 'intermediate',
+      prerequisites: ['ng-di'],
+      keyPoints: [
+        'Route configuration, params and child routes',
+        'Lazy loading routes',
+        'Functional guards (canActivate, canDeactivate) and resolvers',
+      ],
+      docs: [{ title: 'Angular — Routing', url: `${ANGULAR}/guide/routing` }],
+      questions: [{ subject: 'angular', topics: ['Angular Routing', 'Routing'] }],
+    },
+    {
+      id: 'ng-forms',
+      title: 'Reactive Forms',
+      summary: 'Building and validating complex forms.',
+      difficulty: 'intermediate',
+      prerequisites: ['ng-basics', 'rxjs-observables'],
+      keyPoints: [
+        'Template-driven vs reactive forms',
+        'FormGroup, FormControl, FormArray; typed forms',
+        'Built-in, custom and async validators',
+      ],
+      docs: [{ title: 'Angular — Reactive forms', url: `${ANGULAR}/guide/forms/reactive-forms` }],
+      questions: [{ subject: 'angular', topics: ['Angular Forms', 'Forms'] }],
+    },
+    {
+      id: 'ng-change-detection',
+      title: 'Change Detection & Signals',
+      summary: 'How Angular decides what to re-render, and how signals change that.',
+      difficulty: 'advanced',
+      prerequisites: ['ng-basics'],
+      keyPoints: [
+        'Zone.js and default change detection',
+        'OnPush: what triggers a check and common pitfalls',
+        'Signals, computed and effect; zoneless Angular',
+      ],
+      docs: [{ title: 'Angular — Signals', url: `${ANGULAR}/guide/signals` }],
+      questions: [{ subject: 'angular', topics: ['Change Detection & Signals', 'Change Detection', 'Signals'] }],
+    },
+    {
+      id: 'ng-performance',
+      title: 'Performance Optimization',
+      summary: 'Keeping large Angular apps fast.',
+      difficulty: 'advanced',
+      prerequisites: ['ng-change-detection', 'ng-routing'],
+      keyPoints: [
+        'OnPush everywhere and immutable inputs',
+        'track in @for (trackBy) for lists',
+        'Lazy loading and @defer blocks',
+        'Pure pipes instead of template method calls',
+      ],
+      docs: [{ title: 'Angular — Runtime performance', url: `${ANGULAR}/best-practices/runtime-performance` }],
+    },
+  ],
+}

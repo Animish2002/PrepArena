@@ -565,7 +565,7 @@ router.put('/:id/progress', authMiddleware, async (c) => {
   const durationSeconds = Number.isFinite(Number(body.durationSeconds))
     ? Math.max(0, Math.floor(Number(body.durationSeconds)))
     : null
-  // completed: true marks done, false un-marks, omitted leaves it as is — so
+  // completed: true marks done, false un-marks, omitted leaves it as is â€” so
   // re-watching a finished video from the start doesn't reset it.
   const completedSet = typeof body.completed === 'boolean' ? { completed: body.completed ? 1 : 0 } : {}
   const values = {

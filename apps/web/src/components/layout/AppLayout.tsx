@@ -6,6 +6,7 @@ import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import MobileNav from './MobileNav'
 import ToastStack from '../ui/Toast'
+import FocusMonitor from '../focus/FocusMonitor'
 import { useFeedWebSocket } from '../../hooks/useFeedWebSocket'
 
 export default function AppLayout() {
@@ -31,6 +32,7 @@ export default function AppLayout() {
   return (
     <div className="flex h-screen overflow-hidden bg-(--color-bg)">
       <ToastStack />
+      <FocusMonitor />
       <Sidebar
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed((c) => !c)}

@@ -7,7 +7,7 @@
  * user pastes it — then they can dismiss the popup.
  */
 
-const DEFAULT_API_BASE = 'https://prep-arena.animishchopade.in'
+import { APP_URL, DEFAULT_API_BASE, loadSettings, normaliseApiBase } from '../config'
 
 function $<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T
@@ -19,12 +19,8 @@ function setStatus(msg: string, cls: '' | 'ok' | 'error' = ''): void {
   el.className = cls
 }
 
-async function loadSettings(): Promise<void> {
-  const data = await chrome.storage.local.get(['apiBase', 'token', 'enabled'])
-
-  const apiBase = (data['apiBase'] as string | undefined) ?? DEFAULT_API_BASE
-  const token = (data['token'] as string | undefined) ?? ''
-  const enabled = (data['enabled'] as boolean | undefined) ?? true
+async function showSettings(): Promise<void> {
+  const { apiBase, token, enabled } = await loadSettings()
 
   $<HTMLInputElement>('apiBase').value = apiBase
   // Show a placeholder bullet string when a token is stored, not the real value
@@ -33,61 +29,58 @@ async function loadSettings(): Promise<void> {
 }
 
 async function saveSettings(): Promise<void> {
-  const apiBase = $<HTMLInputElement>('apiBase').value.trim().replace(/\/$/, '') || DEFAULT_API_BASE
-  const enabled = $<HTMLInputElement>('enabled').checked
-  const tokenInput = $<HTMLInputElement>('token').value.trim()
-
-  const toSave: Record<string, unknown> = { apiBase, enabled }
+  const toSave: Record<string, unknown> = {
+    apiBase: normaliseApiBase($<HTMLInputElement>('apiBase').value),
+    enabled: $<HTMLInputElement>('enabled').checked,
+  }
 
   // Only overwrite the stored token when the user actually typed/pasted one
-  if (tokenInput.length > 0) {
-    toSave['token'] = tokenInput
-  }
+  const tokenInput = $<HTMLInputElement>('token').value.trim()
+  if (tokenInput.length > 0) toSave['token'] = tokenInput
 
   await chrome.storage.local.set(toSave)
 }
 
 async function testConnection(): Promise<void> {
+  const button = $<HTMLButtonElement>('test')
   setStatus('Testing…')
-  $<HTMLButtonElement>('test').disabled = true
-
-  await saveSettings()
-
-  const data = await chrome.storage.local.get(['apiBase', 'token'])
-  const token = data['token'] as string | undefined
-  const apiBase = ((data['apiBase'] as string | undefined) ?? DEFAULT_API_BASE).replace(/\/$/, '')
-
-  if (!token) {
-    setStatus('No token saved — paste your PrepArena token and save first.', 'error')
-    $<HTMLButtonElement>('test').disabled = false
-    return
-  }
+  button.disabled = true
 
   try {
-    const res = await fetch(`${apiBase}/api/leetcode/status`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    await saveSettings()
+    const { apiBase, token } = await loadSettings()
 
-    if (res.ok) {
-      const body = (await res.json()) as { leetcodeUsername?: string | null }
+    if (!token) {
+      setStatus('No token saved — paste your PrepArena token and save first.', 'error')
+      return
+    }
+
+    const res = await fetch(`${apiBase}/api/extension/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).catch(() => null)
+
+    if (!res) {
+      setStatus(`✗ Can't reach ${apiBase} — is "npm run dev" running?`, 'error')
+    } else if (res.ok) {
+      const body = (await res.json()) as { username?: string; leetcodeUsername?: string | null }
       const linked = body.leetcodeUsername ? ` · LeetCode: @${body.leetcodeUsername}` : ''
-      setStatus(`✓ Connected to PrepArena${linked}`, 'ok')
+      setStatus(`✓ Connected as @${body.username ?? '?'}${linked}`, 'ok')
     } else if (res.status === 401 || res.status === 403) {
       setStatus('✗ Token rejected — generate a new one in PrepArena → Profile.', 'error')
     } else {
       setStatus(`✗ Server error (HTTP ${res.status})`, 'error')
     }
-  } catch {
-    setStatus('✗ Network error — check the API base URL.', 'error')
+  } finally {
+    button.disabled = false
   }
-
-  $<HTMLButtonElement>('test').disabled = false
 }
 
 // ── Wire up ──────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
-  void loadSettings()
+  $<HTMLInputElement>('apiBase').placeholder = DEFAULT_API_BASE
+  $<HTMLAnchorElement>('profileLink').href = `${APP_URL}/profile`
+  void showSettings()
 
   $<HTMLButtonElement>('save').addEventListener('click', async () => {
     await saveSettings()

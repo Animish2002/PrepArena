@@ -1,21 +1,19 @@
 # ── Deployment checklist ──────────────────────────────────────────────────────
-# Production domain : https://prep-arena.animishchopade.in
-# API worker        : https://preparena-api.animishchopade123.workers.dev
+# Frontend   : https://preparena-web.pages.dev   (custom domain expired Dec 2026)
+# API worker : https://preparena-api.animishchopade123.workers.dev
 #
 # Before redeploying, make sure these Cloudflare settings are in place:
 #   1. Google Cloud Console → Authorised redirect URIs includes:
 #        https://preparena-api.animishchopade123.workers.dev/auth/google/callback
-#   2. Google Cloud Console → Authorised JavaScript origins includes:
-#        https://prep-arena.animishchopade.in
-#   3. Cloudflare Pages → preparena-web → Settings → Custom domains:
-#        prep-arena.animishchopade.in   (with CNAME pointing to pages.dev)
-#   4. Secrets pushed via wrangler CLI (never commit these):
+#   2. Secrets pushed via wrangler CLI (never commit these):
 #        wrangler secret put JWT_SECRET
 #        wrangler secret put GOOGLE_CLIENT_ID
 #        wrangler secret put GOOGLE_CLIENT_SECRET
 #        wrangler secret put INTERNAL_SECRET
 #        wrangler secret put ADMIN_KEY
 #        wrangler secret put INTERNAL_KEY
+#        wrangler secret put YOUTUBE_API_KEY   (video import; returns 503 without it)
+#   Never set ENVIRONMENT=development here — it enables passwordless /auth/dev-login.
 #        wrangler secret put ADMIN_EMAILS   (comma-separated library admins)
 #        wrangler secret put CF_API_TOKEN   (optional: Account Analytics Read,
 #                                            counts other R2 buckets in quota)
@@ -85,7 +83,7 @@ crons = ["0 0 * * 1"]  # every Monday 00:00 UTC — auto-generate weekly challen
 
 # ── Vars (production values — overridden by .dev.vars for local dev) ──────────
 [vars]
-FRONTEND_URL        = "https://prep-arena.animishchopade.in"
+FRONTEND_URL        = "https://preparena-web.pages.dev"
 GOOGLE_REDIRECT_URI = "https://preparena-api.animishchopade123.workers.dev/auth/google/callback"
 WORKER_URL          = "https://preparena-api.animishchopade123.workers.dev"
 CF_ACCOUNT_ID       = "deaaf7f664dbc73849bfef93d8f21b2d"
@@ -96,7 +94,7 @@ STORAGE_RESERVE_BYTES = "500000000"
 
 # ── Named production environment (deploy with: wrangler deploy --env production)
 [env.production.vars]
-FRONTEND_URL        = "https://prep-arena.animishchopade.in"
+FRONTEND_URL        = "https://preparena-web.pages.dev"
 GOOGLE_REDIRECT_URI = "https://preparena-api.animishchopade123.workers.dev/auth/google/callback"
 WORKER_URL          = "https://preparena-api.animishchopade123.workers.dev"
 CF_ACCOUNT_ID       = "deaaf7f664dbc73849bfef93d8f21b2d"

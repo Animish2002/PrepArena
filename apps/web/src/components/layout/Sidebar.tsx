@@ -15,10 +15,12 @@ import {
   IconX,
   IconFlame,
   IconMessageCircle,
-  IconBooks,
+  IconPlayerPlay,
+  IconRoute,
 } from '@tabler/icons-react'
 import { useAuthStore, type User } from '../../store/authStore'
 import { useChatStore } from '../../store/chatStore'
+import { SOCIAL_FEATURES } from '../../lib/features'
 
 function useChallengeNewDot() {
   const STORAGE_KEY = 'preparena_last_seen_challenge'
@@ -35,17 +37,18 @@ function useChallengeNewDot() {
 
 const NAV_ITEMS = [
   { label: 'Dashboard',   to: '/dashboard',  icon: IconLayoutDashboard },
+  { label: 'Roadmap',     to: '/roadmap',    icon: IconRoute },
   { label: 'Problems',    to: '/problems',   icon: IconCode },
-  { label: 'Library',     to: '/library',    icon: IconBooks },
+  { label: 'Learn',       to: '/learn',      icon: IconPlayerPlay },
   { label: 'Challenges',  to: '/challenges', icon: IconFlame, newDot: true },
-  { label: 'Chat',        to: '/chat',       icon: IconMessageCircle, badge: true },
-  { label: 'Friends',     to: '/friends',    icon: IconUsers },
-  { label: 'Leaderboard', to: '/leaderboard',icon: IconTrophy },
-  { label: 'Battles',     to: '/battles',    icon: IconSwords },
+  { label: 'Chat',        to: '/chat',       icon: IconMessageCircle, badge: true, social: true },
+  { label: 'Friends',     to: '/friends',    icon: IconUsers, social: true },
+  { label: 'Leaderboard', to: '/leaderboard',icon: IconTrophy, social: true },
+  { label: 'Battles',     to: '/battles',    icon: IconSwords, social: true },
   { label: 'Revisions',   to: '/revisions',  icon: IconCalendar },
-  { label: 'Groups',      to: '/groups',     icon: IconUsersGroup },
+  { label: 'Groups',      to: '/groups',     icon: IconUsersGroup, social: true },
   { label: 'Profile',     to: '/profile',    icon: IconUser },
-]
+].filter((item) => SOCIAL_FEATURES || !item.social)
 
 interface SidebarProps {
   collapsed: boolean

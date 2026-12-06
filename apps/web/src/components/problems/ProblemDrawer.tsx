@@ -107,7 +107,7 @@ function ShareToChatModal({
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search friends…"
               autoFocus
-              className="flex-1 bg-transparent text-sm text-(--color-text-primary) placeholder:text-(--color-text-secondary) focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-sm text-(--color-text-primary) placeholder:text-(--color-text-secondary) focus:outline-none"
             />
           </div>
         </div>

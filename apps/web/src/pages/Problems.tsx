@@ -11,20 +11,11 @@ import {
   IconChevronDown,
   IconChevronUp,
   IconLoader2,
-  IconBinaryTree,
-  IconDatabase,
-  IconCoffee,
-  IconCube,
-  IconLeaf,
-  IconServer,
   IconBulb,
   IconCheck,
-  IconBrandReact,
-  IconBrandAngular,
-  IconBrandJavascript,
-  IconBolt,
 } from '@tabler/icons-react'
 import { useProgressStore, type Problem } from '../store/progressStore'
+import { SUBJECTS } from '../lib/subjects'
 import TopicSidebar from '../components/problems/TopicSidebar'
 import ProblemDrawer from '../components/problems/ProblemDrawer'
 import McqModal from '../components/problems/McqModal'
@@ -35,19 +26,6 @@ import api from '../lib/api'
 
 const DIFFICULTIES = ['All', 'Easy', 'Medium', 'Hard'] as const
 type Difficulty = (typeof DIFFICULTIES)[number]
-
-const SUBJECTS = [
-  { id: 'dsa',           label: 'DSA',          Icon: IconBinaryTree     },
-  { id: 'sql',           label: 'SQL',           Icon: IconDatabase       },
-  { id: 'java',          label: 'Java',          Icon: IconCoffee         },
-  { id: 'oops',          label: 'OOPs',          Icon: IconCube           },
-  { id: 'spring-boot',   label: 'Spring Boot',   Icon: IconLeaf           },
-  { id: 'system-design', label: 'System Design', Icon: IconServer         },
-  { id: 'javascript',    label: 'JavaScript',    Icon: IconBrandJavascript},
-  { id: 'react',         label: 'React',         Icon: IconBrandReact     },
-  { id: 'angular',       label: 'Angular',       Icon: IconBrandAngular   },
-  { id: 'rxjs',          label: 'RxJS',          Icon: IconBolt           },
-] as const
 
 // question types available per subject (in display order)
 const SUBJECT_TYPES: Record<string, { id: string; label: string }[]> = {
@@ -175,7 +153,8 @@ function TheoryExpansion({
         animate={{ opacity: 1, height: 'auto' }}
         exit={{ opacity: 0, height: 0 }}
         transition={{ duration: 0.22, ease: 'easeOut' }}
-        className="border-t border-(--color-border) pt-4 space-y-4"
+        // w-0 + min-w-full: fill the cell without letting wide content (tables, code) widen the whole table
+        className="w-0 min-w-full border-t border-(--color-border) pt-4 space-y-4"
       >
         {xpGained != null ? (
           <div className="flex items-center justify-center gap-3 py-6">
@@ -289,7 +268,8 @@ export default function ProblemsPage() {
     const key = `${subject}:${questionType}:${sheet}`
     if (prevKeyRef.current === key) return
     prevKeyRef.current = key
-    setSelectedTopic('All')
+    // ?topic= lets other pages (e.g. the roadmap) deep-link to one topic
+    setSelectedTopic(searchParams.get('topic') ?? 'All')
     setExpandedIds(new Set())
 
     const filters: Record<string, string> = { limit: '500', subject }
@@ -388,7 +368,7 @@ export default function ProblemsPage() {
           className="shrink-0 flex items-center gap-1 px-4 pt-3 pb-0 overflow-x-auto border-b-0"
           style={{ scrollbarWidth: 'none' }}
         >
-          {SUBJECTS.map(({ id, label, Icon }) => {
+          {SUBJECTS.filter(({ id }) => id in SUBJECT_TYPES).map(({ id, label, Icon }) => {
             const isActive = subject === id
             return (
               <button

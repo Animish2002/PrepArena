@@ -2,7 +2,7 @@ export interface Env {
   DB: D1Database
   KV: KVNamespace
   R2: R2Bucket
-  // R2 bucket 'system-design-arpit-bhayani' — library videos and notes
+  // R2 bucket 'system-design-arpit-bhayani' â€” library videos and notes
   MEDIA: R2Bucket
   JWT_SECRET: string
   GOOGLE_CLIENT_ID: string
@@ -13,9 +13,13 @@ export interface Env {
   INTERNAL_SECRET: string
   ADMIN_KEY: string
   INTERNAL_KEY: string
+  // Optional: video import is disabled without it
+  YOUTUBE_API_KEY?: string
+  // 'development' enables local-only conveniences such as /auth/dev-login
+  ENVIRONMENT?: string
   // Comma-separated emails allowed to manage the library (secret)
   ADMIN_EMAILS?: string
-  // Optional Cloudflare API token with "Account Analytics: Read" — lets the
+  // Optional Cloudflare API token with "Account Analytics: Read" â€” lets the
   // storage meter include R2 buckets this Worker isn't bound to (secret)
   CF_API_TOKEN?: string
   CF_ACCOUNT_ID?: string

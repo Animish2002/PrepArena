@@ -370,7 +370,7 @@ function MessageInput({
         onKeyDown={handleKeyDown}
         placeholder="Type a message…"
         rows={1}
-        className="flex-1 resize-none rounded-xl bg-(--color-bg) border border-(--color-border) px-3 py-2 text-sm text-(--color-text-primary) placeholder:text-(--color-text-secondary) focus:outline-none focus:border-(--color-accent)/60 transition-colors leading-relaxed"
+        className="flex-1 min-w-0 resize-none rounded-xl bg-(--color-bg) border border-(--color-border) px-3 py-2 text-sm text-(--color-text-primary) placeholder:text-(--color-text-secondary) focus:outline-none focus:border-(--color-accent)/60 transition-colors leading-relaxed"
         style={{ maxHeight: 96, overflowY: "auto" }}
       />
       <button
@@ -497,7 +497,7 @@ function NewChatModal({
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search friends…"
               autoFocus
-              className="flex-1 bg-transparent text-sm text-(--color-text-primary) placeholder:text-(--color-text-secondary) focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-sm text-(--color-text-primary) placeholder:text-(--color-text-secondary) focus:outline-none"
             />
           </div>
         </div>
@@ -757,7 +757,7 @@ export default function ChatPage() {
             value={searchQ}
             onChange={(e) => setSearchQ(e.target.value)}
             placeholder="Search conversations…"
-            className="flex-1 bg-transparent text-sm text-(--color-text-primary) placeholder:text-(--color-text-secondary) focus:outline-none"
+            className="flex-1 min-w-0 bg-transparent text-sm text-(--color-text-primary) placeholder:text-(--color-text-secondary) focus:outline-none"
           />
         </div>
       </div>

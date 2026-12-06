@@ -46,7 +46,7 @@ The PrepArena icon appears in your toolbar.
 
 The extension authenticates with a personal access token, **not** your PrepArena login.
 
-1. Open [PrepArena → Profile](https://prep-arena.animishchopade.in/profile)
+1. Start PrepArena locally (`npm run dev` at the repo root) and open http://localhost:5173/profile
 2. Scroll to **Browser Extension**
 3. Click **Generate** — copy the token immediately (it's shown only once)
 
@@ -58,11 +58,11 @@ Click the PrepArena toolbar icon to open the popup:
 
 | Field | Description |
 |-------|-------------|
-| **API Base URL** | Keep the default unless you're running PrepArena locally |
+| **API Base URL** | Defaults to `http://localhost:8787`, the local API started by `npm run dev` |
 | **Personal Access Token** | Paste the `pa_…` token from PrepArena |
 | **Extension enabled** | Toggle to pause without uninstalling |
 
-Click **Save**, then **Test connection** — you should see `✓ Connected to PrepArena`.
+Click **Save**, then **Test connection** — you should see `✓ Connected as @your-username`.
 
 ---
 
@@ -71,8 +71,8 @@ Click **Save**, then **Test connection** — you should see `✓ Connected to Pr
 1. Open any LeetCode problem you haven't solved (or use an easy one).
 2. Write a correct solution and submit.
 3. When the verdict turns **Accepted**, a browser notification appears:  
-   `PrepArena ✓ — "two-sum" marked as solved!`
-4. Reload PrepArena — the problem shows a ✓.
+   `PrepArena ✓ — "Two Sum" marked as solved (+10 XP)`
+4. Reload PrepArena — the problem shows a ✓, and it earns XP and a revision schedule exactly like solving it in the app.
 
 ---
 
@@ -90,10 +90,10 @@ Rebuilds on every file change. Reload the extension in `chrome://extensions` aft
 
 | Symptom | Fix |
 |---------|-----|
-| No notification after Accepted | Open the popup → Test connection. If it says "Token rejected", generate a new token in PrepArena. |
-| Notification says "Problem not found" | The problem has no `leetcode_slug` set in PrepArena yet. Use Profile → LeetCode Sync (bulk import) and wait for the problem to be mapped. |
+| "API not reachable" notification | The local API isn't running. Start it with `npm run dev` at the repo root. |
+| No notification after Accepted | Open the popup → Test connection. If it says "Token rejected", generate a new token in PrepArena. If it connects, the problem probably isn't in PrepArena's question bank (no `leetcode_slug`) — that case is silent by design. |
 | Nothing happens at all | Check `chrome://extensions` → PrepArena Sync → **Errors**. Also check the background service worker console: Extensions page → PrepArena Sync → **Service Worker** → **Inspect**. |
-| Token invalid after a while | PrepArena tokens don't expire but can be revoked. Check Profile → Browser Extension for active tokens. |
+| Token invalid after a while | PrepArena tokens don't expire but can be revoked. Check Profile → Browser Extension for active tokens. Restoring an old database backup also restores the tokens that existed then. |
 | LeetCode changed their API and detection stopped | The interceptor is in `src/inject.ts`. It watches for `state === "SUCCESS"` and `status_msg === "Accepted"` in the REST check endpoint. If LeetCode changes the endpoint URL or response shape, update `isCheckUrl()` and `isAccepted()` in that file and rebuild. |
 
 ---

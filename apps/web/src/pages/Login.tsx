@@ -1,7 +1,55 @@
-import { IconSun, IconMoon } from '@tabler/icons-react'
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { IconSun, IconMoon, IconLoader2 } from '@tabler/icons-react'
 import { useTheme } from '../context/ThemeContext'
+import api, { API_URL, apiErrorMessage } from '../lib/api'
+import { useAuthStore } from '../store/authStore'
 
-const API_URL = import.meta.env.VITE_API_URL as string
+/** Local sign-in by email. Rendered only by the Vite dev server; the API accepts it only in development. */
+function DevLoginForm() {
+  const navigate = useNavigate()
+  const loginWithToken = useAuthStore((s) => s.loginWithToken)
+  const [email, setEmail] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setSubmitting(true)
+    setError(null)
+    try {
+      const { data } = await api.post<{ token: string }>('/auth/dev-login', { email })
+      await loginWithToken(data.token)
+      navigate('/dashboard', { replace: true })
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Dev login failed — is ENVIRONMENT=development set in apps/api/.dev.vars?'))
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-2">
+      <input
+        type="email"
+        required
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        placeholder="you@example.com"
+        aria-label="Email"
+        className="w-full px-3 py-2.5 text-sm rounded-xl border outline-none focus:border-(--color-accent)"
+      />
+      <button
+        type="submit"
+        disabled={submitting}
+        className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-(--color-accent) text-white text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+      >
+        {submitting && <IconLoader2 size={16} className="animate-spin" />}
+        Continue locally
+      </button>
+      {error && <p className="text-xs text-red-500">{error}</p>}
+    </form>
+  )
+}
 
 export default function LoginPage() {
   const { theme, toggleTheme } = useTheme()
@@ -35,6 +83,17 @@ export default function LoginPage() {
             <span className="text-xs text-(--color-text-secondary)">get started</span>
             <div className="flex-1 h-px bg-(--color-border)" />
           </div>
+
+          {import.meta.env.DEV && (
+            <>
+              <DevLoginForm />
+              <div className="flex items-center gap-3 my-4">
+                <div className="flex-1 h-px bg-(--color-border)" />
+                <span className="text-xs text-(--color-text-secondary)">or</span>
+                <div className="flex-1 h-px bg-(--color-border)" />
+              </div>
+            </>
+          )}
 
           <a
             href={`${API_URL}/auth/google`}
