@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { IconBrandYoutube, IconFolder, IconLoader2, IconPlayerPlay, IconPlus, IconSettings, IconTrash } from '@tabler/icons-react'
+import { IconBrandYoutube, IconFolder, IconLoader2, IconPlayerPlay, IconPlus, IconSettings, IconTrash, IconTrophy } from '@tabler/icons-react'
 import { singleVideoIdOf, type PlaylistSummary, type SubjectId } from '@preParena/shared'
 import { apiErrorMessage } from '../lib/api'
 import { formatClock, formatHours, learningApi } from '../lib/learning'
@@ -10,6 +10,8 @@ import ProgressBar from '../components/ui/ProgressBar'
 import AdminPanel from '../components/library/AdminPanel'
 import { CourseCard, useCourses } from '../components/library/UploadedCourses'
 import { fetchLibrary, type LibraryItem } from '../lib/library'
+import LearnHero, { type LearnStats } from '../components/learn/LearnHero'
+import { todayCount } from '../lib/celebrate'
 
 function AddPlaylistForm({ onAdded }: { onAdded: (playlistId: string) => void }) {
   const [url, setUrl] = useState('')
@@ -90,13 +92,32 @@ function PlaylistCard({ playlist, onRemove }: { playlist: PlaylistSummary; onRem
       layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="group flex flex-col bg-(--color-surface) border border-(--color-border) rounded-2xl overflow-hidden hover:border-(--color-accent)/40 transition-colors"
+      whileHover={{ y: -4 }}
+      transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+      className={`group flex flex-col bg-(--color-surface) border rounded-2xl overflow-hidden transition-[border-color,box-shadow] duration-300 hover:shadow-[0_12px_40px_-12px_rgba(99,102,241,0.45)] ${
+        done ? 'pa-ring border-emerald-500/30' : 'border-(--color-border) hover:border-(--color-accent)/40'
+      }`}
+      style={done ? { ['--pa-ring-color' as string]: '#34d399' } : undefined}
     >
-      <Link to={`/learn/${playlist.id}`} className="relative block aspect-video bg-(--color-bg)">
+      <Link to={`/learn/${playlist.id}`} className="relative block aspect-video bg-(--color-bg) overflow-hidden">
         {playlist.thumbnailUrl ? (
-          <img src={playlist.thumbnailUrl} alt="" loading="lazy" className="w-full h-full object-cover" />
+          <img
+            src={playlist.thumbnailUrl}
+            alt=""
+            loading="lazy"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
         ) : (
           <IconBrandYoutube size={40} className="absolute inset-0 m-auto text-(--color-text-secondary)" />
+        )}
+        <span className="absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+        <span className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-white/90 text-zinc-900 flex items-center justify-center scale-75 opacity-0 group-hover:scale-100 group-hover:opacity-100 transition-all duration-300 shadow-xl">
+          <IconPlayerPlay size={20} className="ml-0.5" />
+        </span>
+        {done && (
+          <span className="absolute top-2 left-2 flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500 text-white shadow-[0_0_14px_rgba(52,211,153,0.8)]">
+            <IconTrophy size={11} /> Completed
+          </span>
         )}
         <span className="absolute bottom-2 right-2 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-black/75 text-white">
           {isSingleVideo
@@ -172,6 +193,26 @@ export default function LearnPage() {
   const [manageOpen, setManageOpen] = useState(false)
   const courses = useCourses(uploads)
 
+  const stats = useMemo<LearnStats | null>(() => {
+    if (loading || uploads === null) return null
+    const localWatched = uploads.reduce(
+      (sum, i) => sum + (Number(localStorage.getItem(`preparena_watch_${i.id}`)) || 0),
+      0,
+    )
+    const ytDone = playlists.filter((p) => p.totalVideos > 0 && p.completedVideos === p.totalVideos).length
+    const upDone = courses.filter((c) => c.done === c.items.length).length
+    return {
+      lecturesDone: playlists.reduce((s, p) => s + p.completedVideos, 0) + courses.reduce((s, c) => s + c.done, 0),
+      lecturesTotal: playlists.reduce((s, p) => s + p.totalVideos, 0) + courses.reduce((s, c) => s + c.items.length, 0),
+      secondsWatched: playlists.reduce((s, p) => s + p.watchedSeconds, 0) + localWatched,
+      coursesInProgress:
+        playlists.filter((p) => p.watchedSeconds > 0 && p.completedVideos < p.totalVideos).length +
+        courses.filter((c) => c.lastTouched > 0 && c.done < c.items.length).length,
+      coursesDone: ytDone + upDone,
+      doneToday: todayCount(),
+    }
+  }, [loading, uploads, playlists, courses])
+
   const loadUploads = useCallback(() => {
     fetchLibrary()
       .then((d) => {
@@ -202,23 +243,20 @@ export default function LearnPage() {
   }
 
   return (
-    <div className="max-w-5xl space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold text-(--color-text-primary)">Learn</h1>
-          <p className="text-sm text-(--color-text-secondary) mt-1">
-            Video courses and notes with progress saved as you go
-          </p>
-        </div>
-        {isAdmin && (
-          <button
-            onClick={() => setManageOpen(true)}
-            className="flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-xl border border-(--color-border) bg-(--color-surface) text-(--color-text-primary) hover:border-(--color-accent)/50 transition-colors"
-          >
-            <IconSettings size={16} /> Manage uploads
-          </button>
-        )}
-      </div>
+    <div className="max-w-6xl space-y-6">
+      <LearnHero
+        stats={stats}
+        action={
+          isAdmin ? (
+            <button
+              onClick={() => setManageOpen(true)}
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-xl border border-(--color-border) bg-(--color-surface)/80 backdrop-blur text-(--color-text-primary) hover:border-(--color-accent)/50 transition-colors"
+            >
+              <IconSettings size={16} /> <span className="hidden sm:inline">Manage uploads</span>
+            </button>
+          ) : undefined
+        }
+      />
 
       <AddPlaylistForm onAdded={(id) => navigate(`/learn/${id}`)} />
 

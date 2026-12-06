@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { IconPlayerPlay, IconFolder, IconFileText, IconMovie } from '@tabler/icons-react'
+import { IconPlayerPlay, IconFolder, IconFileText, IconMovie, IconTrophy } from '@tabler/icons-react'
 import ProgressBar from '../ui/ProgressBar'
 import { formatBytes, subjectLabel, type LibraryItem } from '../../lib/library'
 
@@ -63,20 +63,40 @@ export function CourseCard({ course }: { course: Course }) {
       layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="group flex flex-col bg-(--color-surface) border border-(--color-border) rounded-2xl overflow-hidden hover:border-(--color-accent)/40 transition-colors"
+      whileHover={{ y: -4 }}
+      transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+      className={`group flex flex-col bg-(--color-surface) border rounded-2xl overflow-hidden transition-[border-color,box-shadow] duration-300 hover:shadow-[0_12px_40px_-12px_rgba(99,102,241,0.45)] ${
+        allDone ? 'pa-ring border-emerald-500/30' : 'border-(--color-border) hover:border-(--color-accent)/40'
+      }`}
+      style={allDone ? { ['--pa-ring-color' as string]: '#34d399' } : undefined}
     >
       <Link
         to={to}
-        className={`relative block aspect-video bg-linear-to-br ${
+        className={`relative block aspect-video overflow-hidden bg-linear-to-br ${
           onlyNotes ? 'from-emerald-500/25 to-teal-500/5' : 'from-indigo-500/30 to-violet-500/5'
         }`}
       >
         <span className="absolute inset-0 m-auto w-14 h-14 rounded-2xl bg-(--color-surface)/80 backdrop-blur flex items-center justify-center text-(--color-accent) shadow-lg group-hover:scale-105 transition-transform">
           {onlyNotes ? <IconFileText size={28} /> : <IconMovie size={28} />}
         </span>
+        {/* drifting light + grid for a little depth */}
+        <span className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-cyan-400/25 blur-2xl pa-glow" />
+        <span
+          className="absolute inset-0 opacity-20"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(255,255,255,.15) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.15) 1px, transparent 1px)',
+            backgroundSize: '22px 22px',
+          }}
+        />
         <span className="absolute top-2 left-2 flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-black/60 text-white">
           <IconFolder size={11} /> Uploaded
         </span>
+        {allDone && (
+          <span className="absolute top-2 right-2 flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500 text-white shadow-[0_0_14px_rgba(52,211,153,0.8)]">
+            <IconTrophy size={11} /> Completed
+          </span>
+        )}
         <span className="absolute bottom-2 right-2 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-black/75 text-white">
           {countLabel(course)}
         </span>

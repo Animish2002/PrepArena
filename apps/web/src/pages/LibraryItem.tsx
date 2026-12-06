@@ -18,6 +18,14 @@ import VideoPlayer from '../components/library/VideoPlayer'
 import { TypeIcon } from '../components/library/TypeIcon'
 import { useFocusBreakWatch } from '../hooks/useFocusBreakWatch'
 import {
+  HONEST_WATCH_RATIO,
+  celebrateProgress,
+  confirmSkimmedComplete,
+  noteUndone,
+  warnSkimmedToEnd,
+  warnSkippingAhead,
+} from '../lib/celebrate'
+import {
   SUBJECTS,
   TYPE_META,
   deleteItem,
@@ -109,8 +117,32 @@ export default function LibraryItemPage() {
     }
   }, [id])
 
+  // Latest list for before/after comparisons inside callbacks
+  const allRef = useRef<LibraryItem[]>([])
+  allRef.current = all
+  const doneBtnRef = useRef<HTMLButtonElement>(null)
+
+  const celebrateCompletion = useCallback((target: LibraryItem) => {
+    const course = allRef.current.filter((i) => i.collection === target.collection)
+    const doneBefore = course.filter((i) => i.progress?.completed && i.id !== target.id).length
+    celebrateProgress({
+      title: target.title,
+      course: target.collection,
+      doneBefore,
+      doneAfter: doneBefore + 1,
+      total: course.length,
+      kind: target.kind === 'document' ? 'note' : 'video',
+      from: doneBtnRef.current,
+    })
+  }, [])
+
   const onVideoProgress = useCallback(
     (position: number, duration: number, completed: boolean) => {
+      const before = allRef.current.find((i) => i.id === id)
+      if (completed && before && !before.progress?.completed) {
+        celebrateCompletion(before)
+        setItem((it) => it && { ...it, progress: { positionSeconds: position, durationSeconds: duration, completed: true } })
+      }
       saveProgress(id, { positionSeconds: position, durationSeconds: duration, ...(completed ? { completed: true } : {}) }).catch(
         () => {},
       )
@@ -130,12 +162,21 @@ export default function LibraryItemPage() {
         ),
       )
     },
-    [id],
+    [id, celebrateCompletion],
   )
 
-  const toggleDone = async () => {
+  const toggleDone = async (force = false) => {
     if (!item) return
     const completed = !item.progress?.completed
+    // Ticking off a barely-watched lecture gets challenged first
+    const duration = item.progress?.durationSeconds ?? 0
+    const watched = Number(localStorage.getItem(`preparena_watch_${item.id}`)) || 0
+    if (completed && !force && item.kind === 'video' && duration > 120 && watched < duration * HONEST_WATCH_RATIO) {
+      confirmSkimmedComplete({ watchedSeconds: watched, durationSeconds: duration, onConfirm: () => void toggleDone(true) })
+      return
+    }
+    if (completed) celebrateCompletion(item)
+    else noteUndone(item.title)
     const progress = { positionSeconds: item.progress?.positionSeconds ?? 0, durationSeconds: item.progress?.durationSeconds ?? null, completed }
     setItem({ ...item, progress })
     setAll((list) => list.map((i) => (i.id === id ? { ...i, progress } : i)))
@@ -193,6 +234,9 @@ export default function LibraryItemPage() {
                 onProgress={onVideoProgress}
                 onRefreshSource={refreshSource}
                 onPlayingChange={setPlaying}
+                watchKey={`preparena_watch_${item.id}`}
+                onSkimmedEnd={() => warnSkimmedToEnd(item.title)}
+                onSkipAhead={warnSkippingAhead}
                 next={next ? { title: next.title, onGo: () => navigate(`/learn/item/${next.id}`) } : null}
               />
             ) : (
@@ -225,10 +269,12 @@ export default function LibraryItemPage() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
-                    onClick={toggleDone}
+                    ref={doneBtnRef}
+                    key={item.progress?.completed ? 'done' : 'todo'}
+                    onClick={() => void toggleDone()}
                     className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium border transition-colors ${
                       item.progress?.completed
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                        ? 'pa-pop border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shadow-[0_0_18px_-4px_rgba(52,211,153,0.6)]'
                         : 'border-(--color-border) text-(--color-text-primary) hover:bg-(--color-surface)'
                     }`}
                   >

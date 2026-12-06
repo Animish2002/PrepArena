@@ -45,7 +45,17 @@ interface VideoPlayerProps {
   onRefreshSource?: () => Promise<string | null>
   next?: { title: string; onGo: () => void } | null
   onPlayingChange?: (playing: boolean) => void
+  /** localStorage key for real watch time; enables the honesty checks below */
+  watchKey?: string
+  /** reached the end without actually watching most of it */
+  onSkimmedEnd?: () => void
+  /** jumped far ahead (seconds skipped) */
+  onSkipAhead?: (seconds: number) => void
 }
+
+/** Share of a video that must really be played before reaching the end counts as done. */
+const HONEST_RATIO = 0.5
+const BIG_JUMP_SECONDS = 120
 
 type DocWithWebkit = Document & { webkitFullscreenElement?: Element }
 type VideoWithWebkit = HTMLVideoElement & { webkitEnterFullscreen?: () => void }
@@ -58,6 +68,9 @@ export default function VideoPlayer({
   onRefreshSource,
   next,
   onPlayingChange,
+  watchKey,
+  onSkimmedEnd,
+  onSkipAhead,
 }: VideoPlayerProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -68,6 +81,18 @@ export default function VideoPlayer({
   const tapRef = useRef<{ t: number; x: number } | null>(null)
   const onProgressRef = useRef(onProgress)
   onProgressRef.current = onProgress
+
+  // ── honest watch time ─────────────────────────────────────────────────────
+  // Only real playback adds up (seeking doesn't); persisted per video.
+  const watchedRef = useRef(Number(watchKey ? localStorage.getItem(watchKey) : 0) || 0)
+  const lastTimeRef = useRef<number | null>(null)
+  const skimWarnedRef = useRef(false)
+  const lastSkipWarnRef = useRef(0)
+  const seekFromRef = useRef<number | null>(null)
+  const persistWatched = useCallback(() => {
+    if (watchKey) localStorage.setItem(watchKey, String(Math.round(watchedRef.current)))
+  }, [watchKey])
+  const isHonest = (duration: number) => duration < 120 || watchedRef.current >= duration * HONEST_RATIO
 
   const [source, setSource] = useState(src)
   const [playing, setPlaying] = useState(false)
@@ -102,8 +127,15 @@ export default function VideoPlayer({
   const report = useCallback((force = false) => {
     const v = videoRef.current
     if (!v || !Number.isFinite(v.duration) || v.duration === 0) return
-    const done = v.currentTime / v.duration >= 0.9
-    if (done) completedRef.current = true
+    const reachedEnd = v.currentTime / v.duration >= 0.9
+    if (reachedEnd && !completedRef.current) {
+      if (isHonest(v.duration)) completedRef.current = true
+      else if (!skimWarnedRef.current) {
+        skimWarnedRef.current = true
+        onSkimmedEnd?.()
+      }
+    }
+    persistWatched()
     const now = Date.now()
     if (force || now - lastSaved.current > 10_000) {
       lastSaved.current = now
@@ -294,6 +326,13 @@ export default function VideoPlayer({
     const v = videoRef.current
     if (!v) return
     if (!scrubbing) setCurrent(v.currentTime)
+    if (!v.paused && !v.seeking) {
+      const last = lastTimeRef.current
+      const d = last === null ? 0 : v.currentTime - last
+      // normal playback (even at 2×) moves well under 2s between timeupdates
+      if (d > 0 && d < 2) watchedRef.current += d
+    }
+    lastTimeRef.current = v.currentTime
     if (v.buffered.length) {
       // the buffered range that contains the playhead
       for (let i = 0; i < v.buffered.length; i++) {
@@ -415,11 +454,34 @@ export default function VideoPlayer({
         onWaiting={() => setWaiting(true)}
         onCanPlay={() => setWaiting(false)}
         onPlaying={() => setWaiting(false)}
+        onSeeking={() => {
+          const v = videoRef.current
+          if (!v) return
+          if (seekFromRef.current === null) seekFromRef.current = lastTimeRef.current ?? v.currentTime
+        }}
+        onSeeked={() => {
+          const v = videoRef.current
+          const from = seekFromRef.current
+          seekFromRef.current = null
+          lastTimeRef.current = v?.currentTime ?? null
+          if (!v || from === null) return
+          const jump = v.currentTime - from
+          const now = Date.now()
+          if (jump > BIG_JUMP_SECONDS && now - lastSkipWarnRef.current > 180_000 && v.currentTime / v.duration < 0.9) {
+            lastSkipWarnRef.current = now
+            onSkipAhead?.(jump)
+          }
+        }}
         onEnded={() => {
-          completedRef.current = true
+          const v = videoRef.current
+          if (v && isHonest(v.duration)) completedRef.current = true
+          else if (!skimWarnedRef.current) {
+            skimWarnedRef.current = true
+            onSkimmedEnd?.()
+          }
           report(true)
           setEnded(true)
-          if (next) setCountdown(6)
+          if (next && completedRef.current) setCountdown(6)
         }}
         onError={onError}
         onDurationChange={() => videoRef.current && setDuration(videoRef.current.duration)}
@@ -498,7 +560,13 @@ export default function VideoPlayer({
       {ended && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 backdrop-blur-sm text-white p-4 text-center">
           <div className="flex items-center gap-2 text-emerald-400 text-sm font-semibold">
-            <IconCheck size={18} /> Lecture complete
+            {completedRef.current ? (
+              <>
+                <IconCheck size={18} /> Lecture complete
+              </>
+            ) : (
+              <span className="text-amber-400">Reached the end, but most of it was skipped</span>
+            )}
           </div>
           {next ? (
             <>

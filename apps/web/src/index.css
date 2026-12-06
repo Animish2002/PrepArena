@@ -63,3 +63,83 @@ input, select, textarea {
   color: var(--color-text-primary);
   border-color: var(--color-border);
 }
+
+/* ── Feedback & "futuristic" motion ─────────────────────────────────────────── */
+@keyframes pa-shimmer {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(200%); }
+}
+@keyframes pa-glow {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 1; }
+}
+@keyframes pa-shake {
+  0%, 100% { transform: translateX(0); }
+  15%      { transform: translateX(-7px) rotate(-1deg); }
+  30%      { transform: translateX(6px) rotate(1deg); }
+  45%      { transform: translateX(-5px); }
+  60%      { transform: translateX(4px); }
+  75%      { transform: translateX(-2px); }
+}
+@keyframes pa-float-up {
+  0%   { transform: translateY(0) scale(0.8); opacity: 0; }
+  20%  { opacity: 1; transform: translateY(-6px) scale(1.05); }
+  100% { transform: translateY(-44px) scale(1); opacity: 0; }
+}
+@keyframes pa-spin-slow {
+  to { transform: rotate(360deg); }
+}
+@keyframes pa-pop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.pa-shimmer { position: relative; overflow: hidden; }
+.pa-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+  animation: pa-shimmer 2.2s ease-in-out infinite;
+}
+.pa-glow       { animation: pa-glow 2.4s ease-in-out infinite; }
+.pa-shake      { animation: pa-shake 0.5s ease-in-out; }
+.pa-float-up   { animation: pa-float-up 1.3s ease-out forwards; }
+.pa-spin-slow  { animation: pa-spin-slow 8s linear infinite; }
+.pa-pop        { animation: pa-pop 0.45s ease-out; }
+
+/* Rotating conic border used on highlighted cards and the feedback banner */
+.pa-ring {
+  position: relative;
+  isolation: isolate;
+}
+.pa-ring::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--pa-angle, 0deg), transparent 0 55%, var(--pa-ring-color, var(--color-accent)) 75%, transparent 90%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: pa-ring-turn 4s linear infinite;
+  z-index: -1;
+  pointer-events: none;
+}
+@property --pa-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes pa-ring-turn {
+  to { --pa-angle: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-shimmer::after, .pa-glow, .pa-shake, .pa-float-up, .pa-spin-slow, .pa-pop, .pa-ring::before {
+    animation: none !important;
+  }
+}

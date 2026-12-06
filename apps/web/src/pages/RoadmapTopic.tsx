@@ -17,6 +17,8 @@ import { useRoadmapProgress } from '../hooks/useRoadmapProgress'
 import { DifficultyBadge, StatusIcon, StatusPicker } from '../components/roadmap/TopicBadges'
 import TrackPlaylists from '../components/roadmap/TrackPlaylists'
 import ProgressBar from '../components/ui/ProgressBar'
+import { celebrateItem, noteUndone } from '../lib/celebrate'
+import { feedback } from '../store/feedbackStore'
 
 const NOTES_SAVE_DELAY_MS = 800
 
@@ -33,7 +35,15 @@ function Section({ title, children, aside }: { title: string; children: ReactNod
 }
 
 /** Notes textarea that saves itself shortly after typing stops, and on leaving the page. */
-function NotesEditor({ topicId, initial }: { topicId: string; initial: string }) {
+function NotesEditor({
+  topicId,
+  initial,
+  onTextChange,
+}: {
+  topicId: string
+  initial: string
+  onTextChange?: (value: string) => void
+}) {
   const [notes, setNotes] = useState(initial)
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const pending = useRef<string | null>(null)
@@ -60,6 +70,7 @@ function NotesEditor({ topicId, initial }: { topicId: string; initial: string })
 
   function onChange(value: string) {
     setNotes(value)
+    onTextChange?.(value)
     pending.current = value
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => void save(value), NOTES_SAVE_DELAY_MS)
@@ -194,6 +205,8 @@ export default function RoadmapTopicPage() {
   const found = findTopic(topicId)
   const { progress } = useRoadmapProgress()
   const [detail, setDetail] = useState<TopicDetailResponse | null>(null)
+  // Live notes text (the editor keeps its own state) for the completion check
+  const notesRef = useRef<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [savingStatus, setSavingStatus] = useState(false)
 
@@ -217,6 +230,21 @@ export default function RoadmapTopicPage() {
     try {
       const saved = await roadmapApi.update(topic.id, { status })
       setDetail((d) => d && { ...d, status: saved.status, completedAt: saved.completedAt })
+      if (saved.status === 'completed' && previous !== 'completed') {
+        // Completing without a single note is allowed, but called out
+        if (!(notesRef.current ?? detail.notes).trim()) {
+          feedback.push({
+            tone: 'warn',
+            title: `${topic.title} marked complete`,
+            detail: 'No notes yet. Write 3 lines in your own words, it is the fastest way to know you really get it.',
+            duration: 6000,
+          })
+        } else {
+          celebrateItem({ title: topic.title, kind: 'note' })
+        }
+      } else if (previous === 'completed' && saved.status !== 'completed') {
+        noteUndone(topic.title)
+      }
     } catch (err) {
       setDetail((d) => d && { ...d, status: previous })
       setError(apiErrorMessage(err, 'Could not update the status'))
@@ -310,7 +338,14 @@ export default function RoadmapTopicPage() {
             )}
           </Section>
 
-          {detail && <NotesEditor key={topic.id} topicId={topic.id} initial={detail.notes} />}
+          {detail && (
+            <NotesEditor
+              key={topic.id}
+              topicId={topic.id}
+              initial={detail.notes}
+              onTextChange={(v) => (notesRef.current = v)}
+            />
+          )}
         </div>
 
         <div className="space-y-4 min-w-0">

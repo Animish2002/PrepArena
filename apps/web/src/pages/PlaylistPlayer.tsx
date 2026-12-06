@@ -15,6 +15,7 @@ import { subjectLabel } from '../lib/subjects'
 import { useYouTubePlayer, type ProgressReport } from '../hooks/useYouTubePlayer'
 import { useFocusBreakWatch } from '../hooks/useFocusBreakWatch'
 import ProgressBar from '../components/ui/ProgressBar'
+import { HONEST_WATCH_RATIO, celebrateProgress, confirmSkimmedComplete, noteUndone } from '../lib/celebrate'
 
 const UNAVAILABLE_LABEL: Record<string, string> = {
   unavailable: 'Private or deleted',
@@ -78,6 +79,10 @@ export default function PlaylistPlayerPage() {
   const [saveFailed, setSaveFailed] = useState(false)
   const [playing, setPlaying] = useState<boolean | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const completeBtnRef = useRef<HTMLButtonElement>(null)
+  // Latest playlist for comparing before/after inside async saves
+  const playlistRef = useRef<PlaylistDetail | null>(null)
+  playlistRef.current = playlist
 
   useEffect(() => {
     learningApi
@@ -104,6 +109,24 @@ export default function PlaylistPlayerPage() {
         .saveProgress(videoId, { playlistId, ...body })
         .then((progress) => {
           setSaveFailed(false)
+          // Celebrate real completions; acknowledge un-marking
+          const pl = playlistRef.current
+          const before = pl?.videos.find((v) => v.id === videoId)
+          const wasDone = !!before?.progress?.completed
+          if (pl && before && !wasDone && progress.completed) {
+            const list = pl.videos.filter(isPlayable)
+            const doneBefore = list.filter((v) => v.progress?.completed).length
+            celebrateProgress({
+              title: before.title,
+              course: pl.title,
+              doneBefore,
+              doneAfter: doneBefore + 1,
+              total: list.length,
+              from: completeBtnRef.current,
+            })
+          } else if (before && wasDone && !progress.completed) {
+            noteUndone(before.title)
+          }
           setPlaylist((pl) =>
             pl && { ...pl, videos: pl.videos.map((v) => (v.id === videoId ? { ...v, progress } : v)) },
           )
@@ -211,9 +234,25 @@ export default function PlaylistPlayerPage() {
                   </button>
                 )}
                 <button
-                  onClick={() => save(current.id, { completed: !isCompleted })}
+                  ref={completeBtnRef}
+                  key={isCompleted ? 'done' : 'todo'}
+                  onClick={() => {
+                    if (isCompleted) return save(current.id, { completed: false })
+                    const watched = current.progress?.watchedSeconds ?? 0
+                    // Ticking off a barely-watched video gets challenged first
+                    if (current.durationSeconds > 120 && watched < current.durationSeconds * HONEST_WATCH_RATIO) {
+                      confirmSkimmedComplete({
+                        watchedSeconds: watched,
+                        durationSeconds: current.durationSeconds,
+                        onConfirm: () => save(current.id, { completed: true }),
+                      })
+                      return
+                    }
+                    save(current.id, { completed: true })
+                  }}
                   className={[
                     'flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl border transition-colors',
+                    isCompleted ? 'pa-pop shadow-[0_0_18px_-4px_rgba(52,211,153,0.6)]' : '',
                     isCompleted
                       ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
                       : 'border-(--color-border) text-(--color-text-primary) hover:border-emerald-500/40 hover:text-emerald-500',
