@@ -16,6 +16,7 @@ import chatRouter, { internalChatRouter } from './routes/chat'
 import leetcodeRouter from './routes/leetcode'
 import tokensRouter from './routes/tokens'
 import extensionRouter from './routes/extension'
+import libraryRouter from './routes/library'
 
 // Durable Object classes must be exported from the main entry point
 export { UserFeed } from './durable/UserFeed'
@@ -29,7 +30,9 @@ app.use('*', (c, next) =>
     origin: c.env.FRONTEND_URL,
     credentials: true,
     allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'Authorization'],
+    // Range lets pdf.js fetch PDFs in chunks from /api/library/:id/content
+    allowHeaders: ['Content-Type', 'Authorization', 'Range'],
+    exposeHeaders: ['Content-Length', 'Content-Range', 'Accept-Ranges', 'Content-Type'],
   })(c, next),
 )
 
@@ -38,6 +41,11 @@ app.get('/health', (c) =>
 )
 
 app.route('/auth', auth)
+// libraryRouter must come before extensionRouter: that router applies
+// flexAuthMiddleware to every /api/* path, which would reject the signed,
+// header-less /api/library/:id/content requests made by <video> and pdf.js.
+// Library routes apply their own auth per route.
+app.route('/api/library', libraryRouter)
 // extensionRouter must come before progressRouter so /api/progress/complete
 // is matched by flexAuthMiddleware (accepts both JWTs and API tokens)
 app.route('/api', extensionRouter)

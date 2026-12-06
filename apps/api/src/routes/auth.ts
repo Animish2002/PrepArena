@@ -6,6 +6,7 @@ import { getDb } from '../db'
 import { users, userRatings } from '../db/schema'
 import { authMiddleware } from '../middleware/auth'
 import type { AppEnv } from '../types/env'
+import { isAdminEmail } from '../middleware/admin'
 
 const auth = new Hono<AppEnv>()
 
@@ -202,7 +203,7 @@ auth.get('/me', authMiddleware, async (c) => {
     return c.json({ error: 'User not found' }, 404)
   }
 
-  return c.json({ user })
+  return c.json({ user: { ...user, isAdmin: isAdminEmail(c.env, user.email) } })
 })
 
 // ─── POST /auth/logout ────────────────────────────────────────────────────────

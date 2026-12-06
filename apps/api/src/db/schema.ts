@@ -291,3 +291,48 @@ export const mcqAttempts = sqliteTable('mcq_attempts', {
   isCorrect: integer('is_correct').notNull(),
   attemptedAt: integer('attempted_at'),
 })
+
+// ─── Library (videos + notes) ─────────────────────────────────────────────────
+// One row per playable/viewable item. YouTube videos store only the video id;
+// everything else lives in an R2 bucket and is streamed through the Worker.
+
+export const libraryItems = sqliteTable('library_items', {
+  id: text('id').primaryKey(),
+  title: text('title').notNull(),
+  description: text('description'),
+  // free-text grouping shown as a playlist / folder, e.g. 'System Design — Arpit Bhayani'
+  collection: text('collection').notNull().default('General'),
+  // optional subject tag, same values as problems.subject
+  subject: text('subject'),
+  // 'video' | 'document'
+  kind: text('kind').notNull(),
+  // 'youtube' | 'r2'
+  source: text('source').notNull(),
+  youtubeId: text('youtube_id'),
+  // logical bucket id from lib/storage.ts ('media' | 'storage'), not the bucket name
+  bucket: text('bucket'),
+  r2Key: text('r2_key'),
+  // 'mp4' | 'webm' | 'm4v' | 'pdf' | 'md' | 'txt' | 'docx'
+  fileExt: text('file_ext'),
+  mimeType: text('mime_type'),
+  sizeBytes: integer('size_bytes'),
+  // sort order inside a collection
+  position: integer('position').notNull().default(0),
+  createdBy: text('created_by').references(() => users.id),
+  createdAt: integer('created_at'),
+}, (table) => [
+  uniqueIndex('library_items_bucket_key_idx').on(table.bucket, table.r2Key),
+])
+
+export const libraryProgress = sqliteTable('library_progress', {
+  userId: text('user_id').notNull().references(() => users.id),
+  itemId: text('item_id').notNull().references(() => libraryItems.id),
+  // last playback position for videos (seconds)
+  positionSeconds: integer('position_seconds').notNull().default(0),
+  durationSeconds: integer('duration_seconds'),
+  // 0 | 1
+  completed: integer('completed').notNull().default(0),
+  updatedAt: integer('updated_at'),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.itemId] }),
+])

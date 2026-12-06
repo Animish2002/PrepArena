@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   IconBinaryTree,
   IconDatabase,
@@ -16,8 +16,10 @@ import {
   IconBrandAngular,
   IconBrandJavascript,
   IconBolt,
+  IconBooks,
 } from '@tabler/icons-react'
 import { useProgressStore, type Problem } from '../store/progressStore'
+import { fetchLibrary } from '../lib/library'
 
 // ─── Subject config ───────────────────────────────────────────────────────────
 
@@ -178,6 +180,15 @@ export default function SubjectPage() {
     })
   }, [subject])
 
+  // Library videos / notes tagged with this subject
+  const [libraryCount, setLibraryCount] = useState(0)
+  useEffect(() => {
+    setLibraryCount(0)
+    fetchLibrary()
+      .then((d) => setLibraryCount(d.items.filter((i) => i.subject === subject).length))
+      .catch(() => {})
+  }, [subject])
+
   // Group by sheet
   const sheets = useMemo<SheetGroup[]>(() => {
     const map = new Map<string, { total: number; solved: number; type: string }>()
@@ -245,6 +256,25 @@ export default function SubjectPage() {
           )}
         </div>
       </div>
+
+      {/* ── Library link ──────────────────────────────────────────────────── */}
+      {libraryCount > 0 && (
+        <Link
+          to={`/library?subject=${subject}`}
+          className="flex items-center gap-3 p-4 rounded-2xl bg-(--color-accent)/5 border border-(--color-accent)/20 hover:border-(--color-accent)/50 transition-colors"
+        >
+          <span className="p-2 rounded-xl bg-(--color-accent)/10 text-(--color-accent)">
+            <IconBooks size={20} />
+          </span>
+          <span className="flex-1">
+            <span className="block text-sm font-semibold text-(--color-text-primary)">Video lectures & notes</span>
+            <span className="block text-xs text-(--color-text-secondary)">
+              {libraryCount} item{libraryCount === 1 ? '' : 's'} in the library
+            </span>
+          </span>
+          <IconArrowRight size={16} className="text-(--color-accent)" />
+        </Link>
+      )}
 
       {/* ── Recommended path ──────────────────────────────────────────────── */}
       {config.recommendedOrder.length > 1 && (

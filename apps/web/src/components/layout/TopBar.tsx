@@ -30,6 +30,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/revisions': 'Revisions',
   '/profile': 'Profile',
   '/groups': 'Groups',
+  '/library': 'Library',
 }
 
 interface TopBarProps {
@@ -98,7 +99,7 @@ export default function TopBar({ onMenuToggle }: TopBarProps) {
   const title =
     pathname === '/chat' && activeConv
       ? activeConv.other_user.name
-      : (PAGE_TITLES[pathname] ?? 'PrepArena')
+      : (PAGE_TITLES[pathname] ?? (pathname.startsWith('/library/') ? 'Library' : 'PrepArena'))
   const weeklyXp = stats?.xp.weekly ?? 0
   const totalXp = stats?.xp.total ?? 0
   const visibleRequests = pendingRequests.slice(0, 5)

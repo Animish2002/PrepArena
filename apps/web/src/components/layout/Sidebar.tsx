@@ -15,6 +15,7 @@ import {
   IconX,
   IconFlame,
   IconMessageCircle,
+  IconBooks,
 } from '@tabler/icons-react'
 import { useAuthStore, type User } from '../../store/authStore'
 import { useChatStore } from '../../store/chatStore'
@@ -35,6 +36,7 @@ function useChallengeNewDot() {
 const NAV_ITEMS = [
   { label: 'Dashboard',   to: '/dashboard',  icon: IconLayoutDashboard },
   { label: 'Problems',    to: '/problems',   icon: IconCode },
+  { label: 'Library',     to: '/library',    icon: IconBooks },
   { label: 'Challenges',  to: '/challenges', icon: IconFlame, newDot: true },
   { label: 'Chat',        to: '/chat',       icon: IconMessageCircle, badge: true },
   { label: 'Friends',     to: '/friends',    icon: IconUsers },

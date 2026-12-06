@@ -18,6 +18,8 @@ import SubjectPage from './pages/SubjectPage'
 import JoinPage from './pages/Join'
 import AuthCallback from './pages/AuthCallback'
 import LandingPage from './pages/Landing'
+import LibraryPage from './pages/Library'
+import LibraryItemPage from './pages/LibraryItem'
 import { useAuthStore } from './store/authStore'
 
 // After auth completes, check if the user was trying to accept a friend invite
@@ -63,6 +65,8 @@ export default function App() {
             <Route path="/challenges" element={<ChallengePage />} />
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/subject/:subject" element={<SubjectPage />} />
+            <Route path="/library" element={<LibraryPage />} />
+            <Route path="/library/:id" element={<LibraryItemPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

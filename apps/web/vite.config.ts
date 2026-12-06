@@ -9,6 +9,11 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        // The PDF viewer and its 1.3 MB worker load on demand from the Library;
+        // don't make every visitor download them when the service worker installs.
+        globIgnores: ['**/pdf.worker*', '**/PdfViewer*'],
+      },
       manifest: {
         name: 'PrepArena',
         short_name: 'PrepArena',
