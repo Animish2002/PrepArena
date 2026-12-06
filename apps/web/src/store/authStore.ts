@@ -9,6 +9,7 @@ export interface User {
   avatarUrl?: string | null
   createdAt?: number
   isAdmin?: boolean
+  hasPassword?: boolean
 }
 
 interface AuthState {

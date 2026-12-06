@@ -1,9 +1,93 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IconSun, IconMoon, IconLoader2 } from '@tabler/icons-react'
+import { IconSun, IconMoon, IconLoader2, IconEye, IconEyeOff, IconLock, IconMail } from '@tabler/icons-react'
 import { useTheme } from '../context/ThemeContext'
 import api, { API_URL, apiErrorMessage } from '../lib/api'
 import { useAuthStore } from '../store/authStore'
+
+/** Email + password sign-in (POST /auth/login). Shakes on a wrong password. */
+function PasswordLoginForm() {
+  const navigate = useNavigate()
+  const loginWithToken = useAuthStore((s) => s.loginWithToken)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [show, setShow] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [shakeKey, setShakeKey] = useState(0)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setSubmitting(true)
+    setError(null)
+    try {
+      const { data } = await api.post<{ token: string }>('/auth/login', { email, password })
+      await loginWithToken(data.token)
+      const pending = sessionStorage.getItem('pending_join_token')
+      navigate(pending ? `/join/${pending}` : '/dashboard', { replace: true })
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not sign in'))
+      setShakeKey((k) => k + 1)
+      setPassword('')
+      setSubmitting(false)
+    }
+  }
+
+  const field =
+    'w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border bg-(--color-bg) outline-none transition-colors focus:border-(--color-accent) focus:ring-2 focus:ring-(--color-accent)/15'
+
+  return (
+    <form key={shakeKey} onSubmit={submit} className={`space-y-2.5 ${shakeKey ? 'pa-shake' : ''}`}>
+      <div className="relative">
+        <IconMail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-(--color-text-secondary)" />
+        <input
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Email"
+          aria-label="Email"
+          className={`${field} ${error ? 'border-red-500/60' : ''}`}
+        />
+      </div>
+      <div className="relative">
+        <IconLock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-(--color-text-secondary)" />
+        <input
+          type={show ? 'text' : 'password'}
+          required
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Password"
+          aria-label="Password"
+          className={`${field} pr-10 ${error ? 'border-red-500/60' : ''}`}
+        />
+        <button
+          type="button"
+          onClick={() => setShow((v) => !v)}
+          aria-label={show ? 'Hide password' : 'Show password'}
+          className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-(--color-text-secondary) hover:text-(--color-text-primary)"
+        >
+          {show ? <IconEyeOff size={16} /> : <IconEye size={16} />}
+        </button>
+      </div>
+      <button
+        type="submit"
+        disabled={submitting}
+        className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-linear-to-r from-(--color-accent) to-cyan-500 text-white text-sm font-semibold shadow-[0_8px_24px_-10px_rgba(99,102,241,0.8)] hover:opacity-95 transition-opacity active:scale-[0.98] disabled:opacity-60"
+      >
+        {submitting && <IconLoader2 size={16} className="animate-spin" />}
+        Sign in
+      </button>
+      {error && (
+        <p role="alert" className="text-xs text-red-500">
+          {error}
+        </p>
+      )}
+    </form>
+  )
+}
 
 /** Local sign-in by email. Rendered only by the Vite dev server; the API accepts it only in development. */
 function DevLoginForm() {
@@ -94,6 +178,13 @@ export default function LoginPage() {
               </div>
             </>
           )}
+
+          <PasswordLoginForm />
+          <div className="flex items-center gap-3 my-4">
+            <div className="flex-1 h-px bg-(--color-border)" />
+            <span className="text-xs text-(--color-text-secondary)">or</span>
+            <div className="flex-1 h-px bg-(--color-border)" />
+          </div>
 
           <a
             href={`${API_URL}/auth/google`}

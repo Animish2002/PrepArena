@@ -28,6 +28,7 @@ import { useProgressStore } from '../store/progressStore'
 import { useFeedStore } from '../store/feedStore'
 import ProgressRing from '../components/ui/ProgressRing'
 import api from '../lib/api'
+import PasswordSettings from '../components/profile/PasswordSettings'
 
 interface ApiToken {
   id: string
@@ -621,6 +622,8 @@ export default function ProfilePage() {
           </div>
         )}
       </div>
+
+      <PasswordSettings />
 
       {/* ── Browser Extension ───────────────────────────────────────────────────── */}
       <div className="bg-(--color-surface) border border-(--color-border) rounded-2xl p-6 space-y-4">

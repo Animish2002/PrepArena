@@ -11,6 +11,9 @@ export const users = sqliteTable('users', {
   createdAt: integer('created_at'),
   leetcodeUsername: text('leetcode_username'),
   leetcodeLastSyncedAt: integer('leetcode_last_synced_at'),
+  // PBKDF2 hash for email + password sign-in (lib/password.ts); null = Google only
+  passwordHash: text('password_hash'),
+  passwordUpdatedAt: integer('password_updated_at'),
 })
 
 // ─── Problems ────────────────────────────────────────────────────────────────

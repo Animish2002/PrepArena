@@ -64,6 +64,13 @@
       "when": 1796573349829,
       "tag": "0006_tan_dexter_bennett",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796575603823,
+      "tag": "0009_user_passwords",
+      "breakpoints": true
     }
   ]
 }
