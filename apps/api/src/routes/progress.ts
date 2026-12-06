@@ -1,7 +1,6 @@
 import { Hono } from 'hono'
 import { and, avg, count, desc, eq, gte, lte, sql } from 'drizzle-orm'
 import { getDb } from '../db'
-import type { DB } from '../db'
 import {
   activityLog,
   mcqAttempts,
@@ -13,87 +12,19 @@ import {
 } from '../db/schema'
 import { authMiddleware } from '../middleware/auth'
 import type { AppEnv } from '../types/env'
-import { maybeUpdateChallengeProgress } from './challenges'
+import {
+  awardXp,
+  DAY,
+  MCQ_XP_MAP,
+  monthStart,
+  recordSolve,
+  scheduleRevisions,
+  weekStart,
+} from '../services/progress'
 
 const router = new Hono<AppEnv>()
 
 router.use('*', authMiddleware)
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const DAY = 86_400_000
-const XP_MAP: Record<string, number> = { easy: 10, medium: 25, hard: 50 }
-const MCQ_XP_MAP: Record<string, number> = { easy: 5, medium: 10, hard: 15 }
-const REVISION_DAYS = [1, 3, 7, 15, 30]
-
-function weekStart(ts: number): number {
-  const d = new Date(ts)
-  d.setHours(0, 0, 0, 0)
-  d.setDate(d.getDate() - d.getDay())
-  return d.getTime()
-}
-
-function monthStart(ts: number): number {
-  const d = new Date(ts)
-  d.setDate(1)
-  d.setHours(0, 0, 0, 0)
-  return d.getTime()
-}
-
-async function scheduleRevisions(db: DB, userId: string, problemId: string, now: number) {
-  for (const days of REVISION_DAYS) {
-    const dueDate = now + days * DAY
-    const [existing] = await db
-      .select({ id: revisionSchedule.id })
-      .from(revisionSchedule)
-      .where(
-        and(
-          eq(revisionSchedule.userId, userId),
-          eq(revisionSchedule.problemId, problemId),
-          gte(revisionSchedule.dueDate, dueDate - DAY / 2),
-          lte(revisionSchedule.dueDate, dueDate + DAY / 2),
-          eq(revisionSchedule.completed, 0),
-        ),
-      )
-      .limit(1)
-
-    if (!existing) {
-      await db.insert(revisionSchedule).values({
-        id: crypto.randomUUID(),
-        userId,
-        problemId,
-        dueDate,
-        completed: 0,
-      })
-    }
-  }
-}
-
-async function awardXp(db: DB, userId: string, xpGained: number): Promise<void> {
-  const ws = weekStart(Date.now())
-  const ms = monthStart(Date.now())
-
-  await db
-    .insert(userXp)
-    .values({
-      userId,
-      totalXp: xpGained,
-      weeklyXp: xpGained,
-      monthlyXp: xpGained,
-      weekStart: ws,
-      monthStart: ms,
-    })
-    .onConflictDoUpdate({
-      target: userXp.userId,
-      set: {
-        totalXp: sql`${userXp.totalXp} + ${xpGained}`,
-        weeklyXp: sql`CASE WHEN ${userXp.weekStart} = ${ws} THEN ${userXp.weeklyXp} + ${xpGained} ELSE ${xpGained} END`,
-        monthlyXp: sql`CASE WHEN ${userXp.monthStart} = ${ms} THEN ${userXp.monthlyXp} + ${xpGained} ELSE ${xpGained} END`,
-        weekStart: ws,
-        monthStart: ms,
-      },
-    })
-}
 
 // ─── POST /progress/:problemId/solve ─────────────────────────────────────────
 
@@ -106,7 +37,6 @@ router.post('/:problemId/solve', async (c) => {
     started_at?: number
   }>()
   const db = getDb(c.env)
-  const now = Date.now()
 
   const [problem] = await db.select().from(problems).where(eq(problems.id, problemId)).limit(1)
   if (!problem) return c.json({ error: 'Problem not found' }, 404)
@@ -116,79 +46,17 @@ router.post('/:problemId/solve', async (c) => {
     return c.json({ error: 'Use POST /progress/:problemId/mcq-attempt for MCQ problems' }, 400)
   }
 
-  // Upsert user_progress — preserve firstSolvedAt on conflict
-  await db
-    .insert(userProgress)
-    .values({
-      id: crypto.randomUUID(),
-      userId,
-      problemId,
-      status: 'solved',
-      confidence: body.confidence,
-      attempts: 1,
-      firstSolvedAt: now,
-      lastSolvedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: [userProgress.userId, userProgress.problemId],
-      set: {
-        status: 'solved',
-        confidence: body.confidence,
-        attempts: sql`${userProgress.attempts} + 1`,
-        lastSolvedAt: now,
-      },
-    })
-
-  // Theory questions have no timer — skip solve session recording
-  if (problem.questionType !== 'theory' && body.duration_seconds != null && body.started_at != null) {
-    await db.insert(solveSessions).values({
-      id: crypto.randomUUID(),
-      userId,
-      problemId,
-      startedAt: body.started_at,
-      endedAt: now,
-      durationSeconds: body.duration_seconds,
-    })
-  }
-
-  await scheduleRevisions(db, userId, problemId, now)
-
-  const xpGained = XP_MAP[problem.difficulty ?? 'easy'] ?? 10
-  await awardXp(db, userId, xpGained)
-
-  await db.insert(activityLog).values({
-    id: crypto.randomUUID(),
-    userId,
-    type: 'solved',
-    payload: JSON.stringify({
-      problem_title: problem.title,
-      topic: problem.topic,
-      difficulty: problem.difficulty,
-      question_type: problem.questionType,
-      duration_seconds: body.duration_seconds ?? null,
-    }),
-    createdAt: now,
+  const result = await recordSolve(db, c.env, userId, problem, {
+    confidence: body.confidence,
+    durationSeconds: body.duration_seconds,
+    startedAt: body.started_at,
   })
-
-  const [xpRow] = await db
-    .select({ totalXp: userXp.totalXp })
-    .from(userXp)
-    .where(eq(userXp.userId, userId))
-    .limit(1)
-
-  const challengeUpdate = await maybeUpdateChallengeProgress(
-    db,
-    c.env,
-    userId,
-    problemId,
-    body.duration_seconds ?? 0,
-  ).catch(() => null)
 
   return c.json({
     success: true,
-    xp_gained: xpGained,
-    total_xp: xpRow?.totalXp ?? xpGained,
-    challenge: challengeUpdate,
+    xp_gained: result.xpGained,
+    total_xp: result.totalXp,
+    challenge: result.challenge,
   })
 })
 

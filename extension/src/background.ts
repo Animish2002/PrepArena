@@ -11,7 +11,8 @@
  * across a restart.
  */
 
-const DEFAULT_API_BASE = 'https://prep-arena.animishchopade.in'
+import { APP_URL, loadSettings } from './config'
+
 const DEBOUNCE_MS = 6_000 // LeetCode fires several checks per submission
 
 // slug → timestamp of last handled event
@@ -51,21 +52,17 @@ function isSOLVED(msg: unknown): msg is { type: 'SOLVED'; slug: string } {
 // ── Core handler ─────────────────────────────────────────────────────────────
 
 async function handleSolved(slug: string): Promise<void> {
-  const stored = await chrome.storage.local.get(['apiBase', 'token', 'enabled'])
+  const { apiBase, token, enabled } = await loadSettings()
+  if (!enabled) return
 
-  // Default enabled = true; user can disable from the popup
-  if (stored['enabled'] === false) return
-
-  const token = stored['token'] as string | undefined
   if (!token) {
     notify('preparena-setup', 'PrepArena: setup needed', 'Open the extension popup and add your API token.')
     return
   }
 
-  const apiBase = ((stored['apiBase'] as string | undefined) ?? DEFAULT_API_BASE).replace(/\/$/, '')
-
+  let res: Response
   try {
-    const res = await fetch(`${apiBase}/api/progress/complete`, {
+    res = await fetch(`${apiBase}/api/progress/complete`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -73,25 +70,27 @@ async function handleSolved(slug: string): Promise<void> {
       },
       body: JSON.stringify({ leetcodeSlug: slug }),
     })
-
-    if (res.ok) {
-      notify(`preparena-ok-${slug}`, 'PrepArena ✓', `"${slug}" marked as solved!`)
-      return
-    }
-
-    if (res.status === 401 || res.status === 403) {
-      notify('preparena-auth', 'PrepArena: token rejected', 'Generate a new token in PrepArena → Profile.')
-      return
-    }
-
-    if (res.status === 404) {
-      // Problem slug not mapped in PrepArena — expected and silent
-      return
-    }
-
-    // Any other non-OK status: silent fail (don't spam the user)
   } catch {
-    // Network error — silent (offline, wrong base URL, etc.)
+    // Most likely the local API isn't running
+    notify('preparena-offline', 'PrepArena: API not reachable', `Start it with "npm run dev" (expected at ${apiBase}).`)
+    return
+  }
+
+  if (res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { title?: string; xpGained?: number }
+    const xp = body.xpGained ? ` (+${body.xpGained} XP)` : ''
+    notify(`preparena-ok-${slug}`, 'PrepArena ✓', `"${body.title ?? slug}" marked as solved${xp}`)
+    return
+  }
+
+  if (res.status === 401 || res.status === 403) {
+    notify('preparena-auth', 'PrepArena: token rejected', `Generate a new token in ${APP_URL}/profile.`)
+    return
+  }
+
+  // 404: problem not in PrepArena's question bank — expected and silent
+  if (res.status !== 404) {
+    notify('preparena-error', 'PrepArena: sync failed', `"${slug}" could not be saved (HTTP ${res.status}).`)
   }
 }
 

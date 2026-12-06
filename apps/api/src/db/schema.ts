@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, uniqueIndex, primaryKey } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, integer, uniqueIndex, index, primaryKey } from 'drizzle-orm/sqlite-core'
 
 // ─── Users ───────────────────────────────────────────────────────────────────
 
@@ -291,3 +291,91 @@ export const mcqAttempts = sqliteTable('mcq_attempts', {
   isCorrect: integer('is_correct').notNull(),
   attemptedAt: integer('attempted_at'),
 })
+
+// ─── YouTube catalog (shared across users, refreshed from the Data API) ──────
+// Metadata is re-fetched when older than the staleness window so stored API
+// data never goes long without a refresh (YouTube API Services policy).
+
+export const ytPlaylists = sqliteTable('yt_playlists', {
+  id: text('id').primaryKey(),
+  channelId: text('channel_id').notNull(),
+  channelTitle: text('channel_title').notNull(),
+  title: text('title').notNull(),
+  description: text('description'),
+  thumbnailUrl: text('thumbnail_url'),
+  fetchedAt: integer('fetched_at').notNull(),
+})
+
+export const ytVideos = sqliteTable('yt_videos', {
+  id: text('id').primaryKey(),
+  channelId: text('channel_id'),
+  title: text('title').notNull(),
+  durationSeconds: integer('duration_seconds').notNull().default(0),
+  thumbnailUrl: text('thumbnail_url'),
+  // 'available' | 'not_embeddable' | 'unavailable' (private / deleted)
+  availability: text('availability').notNull().default('available'),
+  fetchedAt: integer('fetched_at').notNull(),
+})
+
+export const ytPlaylistItems = sqliteTable('yt_playlist_items', {
+  playlistId: text('playlist_id').notNull().references(() => ytPlaylists.id),
+  videoId: text('video_id').notNull().references(() => ytVideos.id),
+  position: integer('position').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.playlistId, table.videoId] }),
+])
+
+// ─── Per-user learning state ─────────────────────────────────────────────────
+
+export const userPlaylists = sqliteTable('user_playlists', {
+  userId: text('user_id').notNull().references(() => users.id),
+  playlistId: text('playlist_id').notNull().references(() => ytPlaylists.id),
+  // Subject id shared with problems.subject ('java', 'oops', 'spring-boot', …)
+  subject: text('subject').notNull(),
+  addedAt: integer('added_at').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.playlistId] }),
+])
+
+export const userVideoProgress = sqliteTable('user_video_progress', {
+  userId: text('user_id').notNull().references(() => users.id),
+  videoId: text('video_id').notNull().references(() => ytVideos.id),
+  // Playlist the video was last watched from (drives "resume" per playlist)
+  playlistId: text('playlist_id').references(() => ytPlaylists.id),
+  positionSeconds: integer('position_seconds').notNull().default(0),
+  maxPositionSeconds: integer('max_position_seconds').notNull().default(0),
+  // Wall-clock seconds actually spent playing — seeking does not add to it
+  watchedSeconds: integer('watched_seconds').notNull().default(0),
+  completed: integer('completed').notNull().default(0),
+  completedAt: integer('completed_at'),
+  lastAccessedAt: integer('last_accessed_at').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.videoId] }),
+  index('user_video_progress_recent_idx').on(table.userId, table.lastAccessedAt),
+])
+
+// ─── Roadmap (curriculum lives in @preParena/shared; only user state is stored) ─
+
+export const userTopicProgress = sqliteTable('user_topic_progress', {
+  userId: text('user_id').notNull().references(() => users.id),
+  // Roadmap topic slug from the shared curriculum, e.g. 'java-collections'
+  topicId: text('topic_id').notNull(),
+  // 'not_started' | 'in_progress' | 'completed'
+  status: text('status').notNull().default('not_started'),
+  notes: text('notes').notNull().default(''),
+  completedAt: integer('completed_at'),
+  updatedAt: integer('updated_at').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.topicId] }),
+])
+
+export const userTopicResources = sqliteTable('user_topic_resources', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id),
+  topicId: text('topic_id').notNull(),
+  title: text('title').notNull(),
+  url: text('url').notNull(),
+  createdAt: integer('created_at').notNull(),
+}, (table) => [
+  index('user_topic_resources_user_topic_idx').on(table.userId, table.topicId),
+])

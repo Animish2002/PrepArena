@@ -18,6 +18,11 @@ import SubjectPage from './pages/SubjectPage'
 import JoinPage from './pages/Join'
 import AuthCallback from './pages/AuthCallback'
 import LandingPage from './pages/Landing'
+import LearnPage from './pages/Learn'
+import PlaylistPlayerPage from './pages/PlaylistPlayer'
+import RoadmapPage from './pages/Roadmap'
+import RoadmapTrackPage from './pages/RoadmapTrack'
+import RoadmapTopicPage from './pages/RoadmapTopic'
 import { useAuthStore } from './store/authStore'
 
 // After auth completes, check if the user was trying to accept a friend invite
@@ -53,6 +58,11 @@ export default function App() {
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/problems" element={<ProblemsPage />} />
+            <Route path="/roadmap" element={<RoadmapPage />} />
+            <Route path="/roadmap/:trackId" element={<RoadmapTrackPage />} />
+            <Route path="/roadmap/:trackId/:topicId" element={<RoadmapTopicPage />} />
+            <Route path="/learn" element={<LearnPage />} />
+            <Route path="/learn/:playlistId" element={<PlaylistPlayerPage />} />
             <Route path="/friends" element={<FriendsPage />} />
             <Route path="/leaderboard" element={<LeaderboardPage />} />
             <Route path="/battles" element={<BattlePage />} />

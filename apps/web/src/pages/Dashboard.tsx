@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IconCheck, IconFlame, IconBolt, IconCalendar, IconUsers, IconX, IconMedal } from '@tabler/icons-react'
 import { motion, AnimatePresence } from 'motion/react'
-import { useProgressStore } from '../store/progressStore'
+import { useProgressStore, type TopicStat } from '../store/progressStore'
 import { useFriendStore } from '../store/friendStore'
 import api from '../lib/api'
 import ActivityFeed from '../components/feed/ActivityFeed'
+import { SOCIAL_FEATURES } from '../lib/features'
 
 interface Revision {
   id: string
@@ -73,6 +74,45 @@ function StreakCalendar({ activeDates }: { activeDates: string[] }) {
           ].join(' ')}
         />
       ))}
+    </div>
+  )
+}
+
+const TOPICS_PREVIEW = 8
+
+/** Most-progressed topics first, collapsed to a preview so the dashboard stays scannable. */
+function TopicProgressList({ topics }: { topics: TopicStat[] }) {
+  const [expanded, setExpanded] = useState(false)
+  const ratio = (t: TopicStat) => (t.total > 0 ? t.solved / t.total : 0)
+  const sorted = [...topics].sort((a, b) => ratio(b) - ratio(a) || b.solved - a.solved || a.topic.localeCompare(b.topic))
+  const visible = expanded ? sorted : sorted.slice(0, TOPICS_PREVIEW)
+
+  return (
+    <div className="space-y-3">
+      {visible.map((t) => (
+        <div key={t.topic}>
+          <div className="flex items-center justify-between text-xs mb-1.5">
+            <span className="text-(--color-text-primary) font-medium truncate">{t.topic}</span>
+            <span className="text-(--color-text-secondary) ml-3 shrink-0 tabular-nums">
+              {t.solved}/{t.total}
+            </span>
+          </div>
+          <div className="h-1.5 rounded-full bg-(--color-border)">
+            <div
+              className="h-full rounded-full bg-(--color-accent) transition-all duration-700"
+              style={{ width: `${Math.round(ratio(t) * 100)}%` }}
+            />
+          </div>
+        </div>
+      ))}
+      {sorted.length > TOPICS_PREVIEW && (
+        <button
+          onClick={() => setExpanded((e) => !e)}
+          className="text-xs font-semibold text-(--color-accent) hover:underline"
+        >
+          {expanded ? 'Show less' : `Show all ${sorted.length} topics`}
+        </button>
+      )}
     </div>
   )
 }
@@ -335,31 +375,13 @@ export default function DashboardPage() {
       </div>
 
       {/* ── Main grid ─────────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-(--color-surface) border border-(--color-border) rounded-xl p-5">
+      <div className={`grid grid-cols-1 gap-6 ${SOCIAL_FEATURES ? 'lg:grid-cols-3' : ''}`}>
+        <div
+          className={`${SOCIAL_FEATURES ? 'lg:col-span-2' : ''} bg-(--color-surface) border border-(--color-border) rounded-xl p-5`}
+        >
           <h2 className="text-sm font-semibold text-(--color-text-primary) mb-4">Topic Progress</h2>
           {stats && stats.topicBreakdown.length > 0 ? (
-            <div className="space-y-3">
-              {stats.topicBreakdown.map((t) => {
-                const pct = t.total > 0 ? Math.round((t.solved / t.total) * 100) : 0
-                return (
-                  <div key={t.topic}>
-                    <div className="flex items-center justify-between text-xs mb-1.5">
-                      <span className="text-(--color-text-primary) font-medium truncate">{t.topic}</span>
-                      <span className="text-(--color-text-secondary) ml-3 shrink-0 tabular-nums">
-                        {t.solved}/{t.total}
-                      </span>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-(--color-border)">
-                      <div
-                        className="h-full rounded-full bg-(--color-accent) transition-all duration-700"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+            <TopicProgressList topics={stats.topicBreakdown} />
           ) : (
             <p className="text-sm text-(--color-text-secondary) py-6 text-center">
               Start solving problems to see your progress here
@@ -367,10 +389,12 @@ export default function DashboardPage() {
           )}
         </div>
 
-        <div className="bg-(--color-surface) border border-(--color-border) rounded-xl p-5">
-          <h2 className="text-sm font-semibold text-(--color-text-primary) mb-4">Friend Activity</h2>
-          <ActivityFeed />
-        </div>
+        {SOCIAL_FEATURES && (
+          <div className="bg-(--color-surface) border border-(--color-border) rounded-xl p-5">
+            <h2 className="text-sm font-semibold text-(--color-text-primary) mb-4">Friend Activity</h2>
+            <ActivityFeed />
+          </div>
+        )}
       </div>
 
       {/* ── Revisions due today ──────────────────────────────────────────────── */}

@@ -1,0 +1,202 @@
+import type { RoadmapTrack } from '../types'
+
+const PG = 'https://www.postgresql.org/docs/current'
+const MYSQL = 'https://dev.mysql.com/doc/refman/8.0/en'
+
+export const databasesTrack: RoadmapTrack = {
+  id: 'databases',
+  title: 'MySQL & PostgreSQL',
+  description: 'Writing correct SQL, designing schemas, and understanding indexes, transactions and query plans.',
+  subjects: ['sql'],
+  topics: [
+    {
+      id: 'db-fundamentals',
+      title: 'SQL Fundamentals',
+      summary: 'Selecting, filtering and the order a query is actually evaluated in.',
+      difficulty: 'beginner',
+      keyPoints: [
+        'Logical query order: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY',
+        'NULL semantics; DISTINCT; LIMIT/OFFSET',
+        'DDL vs DML; constraints (PK, FK, UNIQUE, CHECK)',
+      ],
+      docs: [{ title: 'PostgreSQL Tutorial — The SQL Language', url: `${PG}/tutorial-sql.html` }],
+      questions: [{ subject: 'sql', topics: ['SQL Basics', 'Select', 'Basic Select'] }],
+    },
+    {
+      id: 'db-joins',
+      title: 'Joins',
+      summary: 'Combining tables correctly — the most-tested SQL skill.',
+      difficulty: 'beginner',
+      prerequisites: ['db-fundamentals'],
+      keyPoints: [
+        'INNER, LEFT, RIGHT, FULL, CROSS and self joins',
+        'Filtering in ON vs WHERE for outer joins',
+        'Anti-joins (NOT EXISTS / LEFT JOIN … IS NULL)',
+      ],
+      docs: [{ title: 'PostgreSQL Tutorial — Joins Between Tables', url: `${PG}/tutorial-join.html` }],
+      questions: [{ subject: 'sql', topics: ['Basic Joins', 'Basic Join', 'Advanced Join', 'Advanced Select and Joins', 'Joins'] }],
+    },
+    {
+      id: 'db-aggregation',
+      title: 'Aggregation, Grouping & Subqueries',
+      summary: 'Summarising data and composing queries.',
+      difficulty: 'intermediate',
+      prerequisites: ['db-joins'],
+      keyPoints: [
+        'GROUP BY with HAVING; COUNT(*) vs COUNT(col)',
+        'Correlated vs non-correlated subqueries; EXISTS vs IN',
+        'CTEs (WITH) for readability; recursive CTEs',
+        'Classic problems: Nth highest salary, duplicates, top-N per group',
+      ],
+      docs: [{ title: 'PostgreSQL Tutorial — Aggregate Functions', url: `${PG}/tutorial-agg.html` }],
+      questions: [
+        {
+          subject: 'sql',
+          topics: [
+            'Basic Aggregate Functions',
+            'Aggregation',
+            'Sorting and Grouping',
+            'Subqueries',
+            'Advanced Select',
+            'Alternative Queries',
+            'Advanced String Functions / Regex / Clause',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'db-window-functions',
+      title: 'Window Functions',
+      summary: 'Ranking and running totals without collapsing rows.',
+      difficulty: 'intermediate',
+      prerequisites: ['db-aggregation'],
+      keyPoints: [
+        'ROW_NUMBER vs RANK vs DENSE_RANK',
+        'PARTITION BY and ORDER BY within OVER()',
+        'LAG / LEAD; running totals and moving averages',
+      ],
+      docs: [{ title: 'PostgreSQL Tutorial — Window Functions', url: `${PG}/tutorial-window.html` }],
+      questions: [{ subject: 'sql', topics: ['Window Functions', 'SQL Advanced'] }],
+    },
+    {
+      id: 'db-design',
+      title: 'Normalization & Schema Design',
+      summary: 'Designing tables that stay consistent, and knowing when to denormalise.',
+      difficulty: 'intermediate',
+      prerequisites: ['db-joins'],
+      keyPoints: [
+        '1NF, 2NF, 3NF and BCNF with examples',
+        'Modelling one-to-many and many-to-many relationships',
+        'Denormalisation trade-offs for read-heavy systems',
+        'Choosing keys: natural vs surrogate, UUID vs auto-increment',
+      ],
+      docs: [{ title: 'Database normalization (Wikipedia)', url: 'https://en.wikipedia.org/wiki/Database_normalization' }],
+      questions: [
+        { subject: 'sql', topics: ['Normalization'] },
+        { subject: 'system-design', topics: ['Databases'] },
+      ],
+    },
+    {
+      id: 'db-indexing',
+      title: 'Indexing',
+      summary: 'How indexes speed up reads, what they cost, and how to design them.',
+      difficulty: 'intermediate',
+      prerequisites: ['db-fundamentals'],
+      keyPoints: [
+        'B-tree structure; clustered (InnoDB primary key) vs secondary indexes',
+        'Composite indexes and the leftmost-prefix rule',
+        'Covering indexes; why functions on columns defeat an index',
+        'Write cost and when not to index',
+      ],
+      docs: [
+        { title: 'Use The Index, Luke!', url: 'https://use-the-index-luke.com/' },
+        { title: 'PostgreSQL — Indexes', url: `${PG}/indexes.html` },
+      ],
+      questions: [{ subject: 'sql', topics: ['Indexes'] }],
+    },
+    {
+      id: 'db-transactions',
+      title: 'Transactions & ACID',
+      summary: 'Grouping changes so they succeed or fail together.',
+      difficulty: 'intermediate',
+      prerequisites: ['db-fundamentals'],
+      keyPoints: [
+        'Atomicity, consistency, isolation, durability — each with an example',
+        'COMMIT, ROLLBACK and savepoints',
+        'How the write-ahead log provides durability',
+      ],
+      docs: [{ title: 'PostgreSQL Tutorial — Transactions', url: `${PG}/tutorial-transactions.html` }],
+      questions: [{ subject: 'sql', topics: ['Transactions'] }],
+    },
+    {
+      id: 'db-isolation-locking',
+      title: 'Isolation Levels, Locks & Deadlocks',
+      summary: 'What concurrent transactions can see, and how databases stop them clashing.',
+      difficulty: 'advanced',
+      prerequisites: ['db-transactions'],
+      keyPoints: [
+        'Dirty reads, non-repeatable reads, phantoms; the four isolation levels',
+        'MVCC; defaults differ (MySQL REPEATABLE READ, PostgreSQL READ COMMITTED)',
+        'Row vs table locks; SELECT … FOR UPDATE; optimistic vs pessimistic locking',
+        'How deadlocks happen and how to prevent them (consistent lock ordering)',
+      ],
+      docs: [
+        { title: 'PostgreSQL — Transaction Isolation', url: `${PG}/transaction-iso.html` },
+        { title: 'PostgreSQL — Explicit Locking', url: `${PG}/explicit-locking.html` },
+        { title: 'MySQL — InnoDB Locking', url: `${MYSQL}/innodb-locking.html` },
+      ],
+      questions: [{ subject: 'sql', topics: ['Transactions'] }],
+    },
+    {
+      id: 'db-query-optimization',
+      title: 'Execution Plans & Query Optimization',
+      summary: 'Reading EXPLAIN output and fixing slow queries.',
+      difficulty: 'advanced',
+      prerequisites: ['db-indexing'],
+      keyPoints: [
+        'EXPLAIN vs EXPLAIN ANALYZE',
+        'Sequential scan vs index scan vs index-only scan; join algorithms',
+        'Rewriting queries, adding the right index, avoiding SELECT *',
+        'N+1 queries from ORMs and how to spot them',
+      ],
+      docs: [
+        { title: 'PostgreSQL — Using EXPLAIN', url: `${PG}/using-explain.html` },
+        { title: 'MySQL — EXPLAIN Statement', url: `${MYSQL}/explain.html` },
+      ],
+      questions: [{ subject: 'sql', topics: ['Query Optimization'] }],
+    },
+    {
+      id: 'db-procedures',
+      title: 'Stored Procedures, Functions & Triggers',
+      summary: 'Running logic inside the database — and the arguments for and against it.',
+      difficulty: 'intermediate',
+      prerequisites: ['db-transactions'],
+      keyPoints: [
+        'Procedures vs functions; parameters and return values',
+        'Triggers for auditing; why heavy trigger logic is risky',
+        'Views and materialised views',
+      ],
+      docs: [
+        { title: 'PostgreSQL — PL/pgSQL', url: `${PG}/plpgsql.html` },
+        { title: 'MySQL — Stored Objects', url: `${MYSQL}/stored-objects.html` },
+      ],
+    },
+    {
+      id: 'mysql-vs-postgres',
+      title: 'MySQL vs PostgreSQL',
+      summary: 'Practical differences you should be able to discuss when choosing a database.',
+      difficulty: 'intermediate',
+      prerequisites: ['db-isolation-locking'],
+      keyPoints: [
+        'InnoDB clustered primary key vs PostgreSQL heap tables',
+        'Default isolation levels and MVCC implementations (undo log vs dead tuples + VACUUM)',
+        'Upsert syntax: ON DUPLICATE KEY UPDATE vs ON CONFLICT',
+        'PostgreSQL extras: JSONB, partial indexes, rich types and extensions',
+      ],
+      docs: [
+        { title: 'PostgreSQL — Routine Vacuuming', url: `${PG}/routine-vacuuming.html` },
+        { title: 'MySQL — The InnoDB Storage Engine', url: `${MYSQL}/innodb-storage-engine.html` },
+      ],
+    },
+  ],
+}

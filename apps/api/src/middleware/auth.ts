@@ -5,13 +5,7 @@ import { eq } from 'drizzle-orm'
 import { getDb } from '../db'
 import { apiTokens } from '../db/schema'
 import type { AppEnv } from '../types/env'
-
-async function sha256Hex(text: string): Promise<string> {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-  return Array.from(new Uint8Array(buf))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('')
-}
+import { sha256Hex } from '../lib/crypto'
 
 function extractToken(c: Parameters<MiddlewareHandler<AppEnv>>[0]): string | null {
   const authHeader = c.req.header('Authorization')

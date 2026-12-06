@@ -399,7 +399,7 @@ export default function ProfilePage() {
                     value={editUsername}
                     onChange={(e) => setEditUsername(e.target.value)}
                     placeholder="username"
-                    className="flex-1 text-sm px-1 py-1.5 text-(--color-text-primary) bg-transparent focus:outline-none"
+                    className="flex-1 min-w-0 text-sm px-1 py-1.5 text-(--color-text-primary) bg-transparent focus:outline-none"
                   />
                 </div>
                 {saveError && <p className="text-xs text-red-500">{saveError}</p>}
@@ -577,7 +577,7 @@ export default function ProfilePage() {
             onChange={(e) => setLcLinkInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && linkLeetCode()}
             placeholder="your-leetcode-username"
-            className="flex-1 text-sm rounded-lg border border-(--color-border) bg-(--color-bg) px-3 py-2 text-(--color-text-primary) placeholder:text-(--color-text-secondary) focus:outline-none focus:ring-2 focus:ring-(--color-accent)/40"
+            className="flex-1 min-w-0 text-sm rounded-lg border border-(--color-border) bg-(--color-bg) px-3 py-2 text-(--color-text-primary) placeholder:text-(--color-text-secondary) focus:outline-none focus:ring-2 focus:ring-(--color-accent)/40"
           />
           <button
             onClick={linkLeetCode}
@@ -638,7 +638,7 @@ export default function ProfilePage() {
             value={tokenLabel}
             onChange={(e) => setTokenLabel(e.target.value)}
             placeholder="Token label"
-            className="flex-1 text-sm rounded-lg border border-(--color-border) bg-(--color-bg) px-3 py-2 text-(--color-text-primary) placeholder:text-(--color-text-secondary) focus:outline-none focus:ring-2 focus:ring-(--color-accent)/40"
+            className="flex-1 min-w-0 text-sm rounded-lg border border-(--color-border) bg-(--color-bg) px-3 py-2 text-(--color-text-primary) placeholder:text-(--color-text-secondary) focus:outline-none focus:ring-2 focus:ring-(--color-accent)/40"
           />
           <button
             onClick={generateToken}

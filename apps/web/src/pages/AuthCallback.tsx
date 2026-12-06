@@ -4,16 +4,14 @@ import { useAuthStore } from '../store/authStore'
 
 export default function AuthCallback() {
   const navigate = useNavigate()
-  const { fetchMe } = useAuthStore()
+  const loginWithToken = useAuthStore((s) => s.loginWithToken)
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const token = params.get('token')
 
     if (token) {
-      localStorage.setItem('preParena_token', token)
-      // fetchMe now runs with the token already in localStorage
-      fetchMe().finally(() => navigate('/dashboard', { replace: true }))
+      loginWithToken(token).finally(() => navigate('/dashboard', { replace: true }))
     } else {
       console.warn('[AuthCallback] no token in URL')
       navigate('/login', { replace: true })

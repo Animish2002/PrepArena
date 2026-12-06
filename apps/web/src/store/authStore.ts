@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import api from '../lib/api'
+import api, { TOKEN_KEY } from '../lib/api'
 
 export interface User {
   id: string
@@ -17,9 +17,10 @@ interface AuthState {
   setUser: (user: User | null) => void
   logout: () => Promise<void>
   fetchMe: () => Promise<void>
+  loginWithToken: (token: string) => Promise<void>
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isLoading: true,
   isAuthenticated: false,
@@ -32,7 +33,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch {
       // Clear local state even if the request fails
     }
-    localStorage.removeItem('preParena_token')
+    localStorage.removeItem(TOKEN_KEY)
     set({ user: null, isAuthenticated: false })
     window.location.href = '/login'
   },
@@ -45,5 +46,10 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch {
       set({ user: null, isAuthenticated: false, isLoading: false })
     }
+  },
+
+  loginWithToken: async (token) => {
+    localStorage.setItem(TOKEN_KEY, token)
+    await get().fetchMe()
   },
 }))

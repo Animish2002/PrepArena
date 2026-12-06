@@ -18,10 +18,14 @@ import { useFriendStore, type PendingRequest } from '../../store/friendStore'
 import { useFeedStore } from '../../store/feedStore'
 import { useChatStore } from '../../store/chatStore'
 import api from '../../lib/api'
+import FocusToggle from '../focus/FocusToggle'
+import { SOCIAL_FEATURES } from '../../lib/features'
 
 const PAGE_TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard',
   '/problems': 'Problems',
+  '/learn': 'Learn',
+  '/roadmap': 'Roadmap',
   '/challenges': 'Challenges',
   '/chat': 'Chat',
   '/friends': 'Friends',
@@ -51,7 +55,7 @@ export default function TopBar({ onMenuToggle }: TopBarProps) {
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (isLoaded) return
+    if (isLoaded || !SOCIAL_FEATURES) return
     api
       .get<{ requests: PendingRequest[] }>('/api/friends/pending')
       .then((r) => setPendingRequests(r.data.requests))
@@ -95,10 +99,12 @@ export default function TopBar({ onMenuToggle }: TopBarProps) {
   }
 
   const activeConv = conversations.find((c) => c.id === activeConversationId)
+  // Nested pages (/roadmap/java, /learn/:id) take their section's title
+  const section = Object.keys(PAGE_TITLES).find((p) => pathname === p || pathname.startsWith(`${p}/`))
   const title =
     pathname === '/chat' && activeConv
       ? activeConv.other_user.name
-      : (PAGE_TITLES[pathname] ?? 'PrepArena')
+      : section ? PAGE_TITLES[section] : 'PrepArena'
   const weeklyXp = stats?.xp.weekly ?? 0
   const totalXp = stats?.xp.total ?? 0
   const visibleRequests = pendingRequests.slice(0, 5)
@@ -113,7 +119,9 @@ export default function TopBar({ onMenuToggle }: TopBarProps) {
         <IconMenu2 size={20} strokeWidth={1.75} />
       </button>
 
-      <h1 className="text-sm font-semibold text-(--color-text-primary) flex-1">{title}</h1>
+      <h1 className="text-sm font-semibold text-(--color-text-primary) flex-1 min-w-0 truncate">{title}</h1>
+
+      <FocusToggle />
 
       {/* XP badge */}
       <div
@@ -147,7 +155,8 @@ export default function TopBar({ onMenuToggle }: TopBarProps) {
         )}
       </button>
 
-      {/* Bell + dropdown */}
+      {/* Bell + dropdown (friend requests — social only) */}
+      {SOCIAL_FEATURES && (
       <div className="relative" ref={dropdownRef}>
         <button
           onClick={() => setNotifOpen((o) => !o)}
@@ -248,6 +257,7 @@ export default function TopBar({ onMenuToggle }: TopBarProps) {
           </div>
         )}
       </div>
+      )}
     </header>
   )
 }

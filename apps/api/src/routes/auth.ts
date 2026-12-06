@@ -4,7 +4,9 @@ import { SignJWT } from 'jose'
 import { eq } from 'drizzle-orm'
 import { getDb } from '../db'
 import { users, userRatings } from '../db/schema'
+import { z } from 'zod'
 import { authMiddleware } from '../middleware/auth'
+import { validate } from '../lib/validate'
 import type { AppEnv } from '../types/env'
 
 const auth = new Hono<AppEnv>()
@@ -49,6 +51,32 @@ async function signJwt(secret: string, payload: { sub: string; email: string; us
     .setIssuedAt()
     .setExpirationTime('7d')
     .sign(new TextEncoder().encode(secret))
+}
+
+/** Returns the user with this email, creating it (plus its rating row) on first sign-in. */
+async function findOrCreateUser(
+  db: ReturnType<typeof getDb>,
+  profile: { email: string; name: string; avatarUrl: string | null },
+): Promise<{ id: string; username: string }> {
+  const [existing] = await db
+    .select({ id: users.id, username: users.username })
+    .from(users)
+    .where(eq(users.email, profile.email))
+    .limit(1)
+
+  if (existing) {
+    // Refresh avatar in case it changed (only when the identity provider supplies one)
+    if (profile.avatarUrl) {
+      await db.update(users).set({ avatarUrl: profile.avatarUrl }).where(eq(users.id, existing.id))
+    }
+    return existing
+  }
+
+  const id = crypto.randomUUID()
+  const username = await resolveUsername(db, slugifyName(profile.name))
+  await db.insert(users).values({ id, username, createdAt: Date.now(), ...profile })
+  await db.insert(userRatings).values({ userId: id, rating: 1200, battlesWon: 0, battlesLost: 0 })
+  return { id, username }
 }
 
 function setSessionCookie(c: Parameters<typeof setCookie>[0], token: string) {
@@ -138,45 +166,39 @@ auth.get('/google/callback', async (c) => {
   const googleUser = (await profileRes.json()) as GoogleUser
 
   // ── Upsert user ─────────────────────────────────────────────────────────
-  const db = getDb(c.env)
-
-  const [existingUser] = await db.select().from(users).where(eq(users.email, googleUser.email)).limit(1)
-
-  let userId: string
-  let username: string
-
-  if (existingUser) {
-    // Refresh avatar in case it changed
-    await db.update(users).set({ avatarUrl: googleUser.picture }).where(eq(users.id, existingUser.id))
-    userId = existingUser.id
-    username = existingUser.username
-  } else {
-    userId = crypto.randomUUID()
-    const baseSlug = slugifyName(googleUser.name)
-    username = await resolveUsername(db, baseSlug)
-
-    await db.insert(users).values({
-      id: userId,
-      email: googleUser.email,
-      name: googleUser.name,
-      username,
-      avatarUrl: googleUser.picture,
-      createdAt: Date.now(),
-    })
-
-    await db.insert(userRatings).values({
-      userId,
-      rating: 1200,
-      battlesWon: 0,
-      battlesLost: 0,
-    })
-  }
+  const { id: userId, username } = await findOrCreateUser(getDb(c.env), {
+    email: googleUser.email,
+    name: googleUser.name,
+    avatarUrl: googleUser.picture,
+  })
 
   // ── Issue token — pass in URL so cross-domain cookies are not needed ───
   const token = await signJwt(c.env.JWT_SECRET, { sub: userId, email: googleUser.email, username })
   setSessionCookie(c, token) // keep cookie as fallback for same-domain setups
 
   return c.redirect(`${c.env.FRONTEND_URL}/auth/callback?token=${token}`)
+})
+
+// ─── POST /auth/dev-login ─────────────────────────────────────────────────────
+// Local-only sign-in by email, so the app is usable without a Google OAuth
+// client. Only exists when .dev.vars sets ENVIRONMENT=development.
+
+const devLoginSchema = z.object({
+  email: z.email().max(254),
+  name: z.string().trim().min(1).max(80).optional(),
+})
+
+auth.post('/dev-login', validate('json', devLoginSchema), async (c) => {
+  if (c.env.ENVIRONMENT !== 'development') return c.notFound()
+
+  const { email, name } = c.req.valid('json')
+  const user = await findOrCreateUser(getDb(c.env), {
+    email,
+    name: name ?? email.split('@')[0],
+    avatarUrl: null,
+  })
+  const token = await signJwt(c.env.JWT_SECRET, { sub: user.id, email, username: user.username })
+  return c.json({ token })
 })
 
 // ─── GET /auth/me ─────────────────────────────────────────────────────────────

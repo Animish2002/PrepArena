@@ -11,6 +11,10 @@ export interface Env {
   INTERNAL_SECRET: string
   ADMIN_KEY: string
   INTERNAL_KEY: string
+  // Optional: video import is disabled without it
+  YOUTUBE_API_KEY?: string
+  // 'development' enables local-only conveniences such as /auth/dev-login
+  ENVIRONMENT?: string
   USER_FEED: DurableObjectNamespace
   BATTLE_ROOM: DurableObjectNamespace
   CHAT_ROOM: DurableObjectNamespace
