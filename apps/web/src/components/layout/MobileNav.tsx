@@ -5,11 +5,13 @@ import {
   IconUsers,
   IconSwords,
   IconUser,
+  IconBooks,
 } from '@tabler/icons-react'
 
 const TABS = [
   { label: 'Home', to: '/dashboard', icon: IconLayoutDashboard },
   { label: 'Problems', to: '/problems', icon: IconCode },
+  { label: 'Library', to: '/library', icon: IconBooks },
   { label: 'Friends', to: '/friends', icon: IconUsers },
   { label: 'Battles', to: '/battles', icon: IconSwords },
   { label: 'Profile', to: '/profile', icon: IconUser },
