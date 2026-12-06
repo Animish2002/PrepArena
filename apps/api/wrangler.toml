@@ -1,5 +1,5 @@
 # ── Deployment checklist ──────────────────────────────────────────────────────
-# Frontend   : https://preparena-web.pages.dev   (custom domain expired Dec 2026)
+# Frontend   : https://prep-arena.animishchopade.in   (Cloudflare Pages project preparena-web)
 # API worker : https://preparena-api.animishchopade123.workers.dev
 #
 # Before redeploying, make sure these Cloudflare settings are in place:
@@ -83,7 +83,7 @@ crons = ["0 0 * * 1"]  # every Monday 00:00 UTC — auto-generate weekly challen
 
 # ── Vars (production values — overridden by .dev.vars for local dev) ──────────
 [vars]
-FRONTEND_URL        = "https://preparena-web.pages.dev"
+FRONTEND_URL        = "https://prep-arena.animishchopade.in"
 GOOGLE_REDIRECT_URI = "https://preparena-api.animishchopade123.workers.dev/auth/google/callback"
 WORKER_URL          = "https://preparena-api.animishchopade123.workers.dev"
 CF_ACCOUNT_ID       = "deaaf7f664dbc73849bfef93d8f21b2d"
@@ -94,7 +94,7 @@ STORAGE_RESERVE_BYTES = "500000000"
 
 # ── Named production environment (deploy with: wrangler deploy --env production)
 [env.production.vars]
-FRONTEND_URL        = "https://preparena-web.pages.dev"
+FRONTEND_URL        = "https://prep-arena.animishchopade.in"
 GOOGLE_REDIRECT_URI = "https://preparena-api.animishchopade123.workers.dev/auth/google/callback"
 WORKER_URL          = "https://preparena-api.animishchopade123.workers.dev"
 CF_ACCOUNT_ID       = "deaaf7f664dbc73849bfef93d8f21b2d"

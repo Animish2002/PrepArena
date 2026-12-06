@@ -5,7 +5,7 @@ Spring Boot, JavaScript, React, Angular, RxJS, System Design) with spaced
 revision, YouTube course playlists with watch-progress tracking, and a browser
 extension that records accepted LeetCode submissions.
 
-Develop locally; deployed on Cloudflare at https://preparena-web.pages.dev
+Develop locally; deployed on Cloudflare at https://prep-arena.animishchopade.in
 (API: https://preparena-api.animishchopade123.workers.dev).
 
 ## Stack
