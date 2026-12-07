@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { IconBrandYoutube, IconFolder, IconLoader2, IconPlayerPlay, IconPlus, IconSettings, IconTrash, IconTrophy } from '@tabler/icons-react'
+import { IconBrandYoutube, IconFolder, IconLoader2, IconPlayerPlay, IconPlus, IconSettings, IconTrash, IconTrophy, IconNotebook } from '@tabler/icons-react'
 import { singleVideoIdOf, type PlaylistSummary, type SubjectId } from '@preParena/shared'
 import { apiErrorMessage } from '../lib/api'
 import { formatClock, formatHours, learningApi } from '../lib/learning'
@@ -247,14 +247,22 @@ export default function LearnPage() {
       <LearnHero
         stats={stats}
         action={
-          isAdmin ? (
+          <div className="flex gap-2">
+            <Link
+              to="/notes"
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-xl border border-(--color-border) bg-(--color-surface)/80 backdrop-blur text-(--color-text-primary) hover:border-(--color-accent)/50 transition-colors"
+            >
+              <IconNotebook size={16} /> <span className="hidden sm:inline">My notes</span>
+            </Link>
+          {isAdmin ? (
             <button
               onClick={() => setManageOpen(true)}
               className="flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-xl border border-(--color-border) bg-(--color-surface)/80 backdrop-blur text-(--color-text-primary) hover:border-(--color-accent)/50 transition-colors"
             >
               <IconSettings size={16} /> <span className="hidden sm:inline">Manage uploads</span>
             </button>
-          ) : undefined
+          ) : null}
+          </div>
         }
       />
 

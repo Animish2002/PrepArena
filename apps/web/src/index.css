@@ -143,3 +143,20 @@ input, select, textarea {
     animation: none !important;
   }
 }
+
+/* ── Notes editor (BlockNote) blends into PrepArena surfaces ─────────────── */
+.pa-note-editor .bn-container {
+  --bn-colors-editor-background: transparent;
+  --bn-font-family: 'Geist', system-ui, -apple-system, sans-serif;
+}
+.pa-note-editor .bn-editor {
+  min-height: 100%;
+  padding-bottom: 6rem;
+}
+@media (max-width: 640px) {
+  .pa-note-editor .bn-editor { padding-inline: 34px 12px; }
+}
+/* Note-sized headings (BlockNote defaults are poster-sized) */
+.pa-note-editor .bn-block-content[data-content-type="heading"][data-level="1"] { --level: 1.9em; }
+.pa-note-editor .bn-block-content[data-content-type="heading"][data-level="2"] { --level: 1.5em; }
+.pa-note-editor .bn-block-content[data-content-type="heading"][data-level="3"] { --level: 1.2em; }

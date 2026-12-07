@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   IconAlertTriangle,
   IconArrowLeft,
@@ -15,6 +15,7 @@ import { subjectLabel } from '../lib/subjects'
 import { useYouTubePlayer, type ProgressReport } from '../hooks/useYouTubePlayer'
 import { useFocusBreakWatch } from '../hooks/useFocusBreakWatch'
 import ProgressBar from '../components/ui/ProgressBar'
+import VideoNotesPanel from '../components/notes/VideoNotesPanel'
 import { HONEST_WATCH_RATIO, celebrateProgress, confirmSkimmedComplete, noteUndone } from '../lib/celebrate'
 
 const UNAVAILABLE_LABEL: Record<string, string> = {
@@ -72,6 +73,12 @@ function VideoRow({ video, active, onSelect }: { video: PlaylistVideo; active: b
 
 export default function PlaylistPlayerPage() {
   const { playlistId = '' } = useParams()
+  // ?v=<videoId>&t=<seconds>: opened from a note's timestamp
+  const [params] = useSearchParams()
+  const linkStart = useRef<{ v: string | null; t: number | null }>({
+    v: params.get('v'),
+    t: params.get('t') !== null ? Number(params.get('t')) : null,
+  })
   const [playlist, setPlaylist] = useState<PlaylistDetail | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [currentId, setCurrentId] = useState<string | null>(null)
@@ -89,7 +96,8 @@ export default function PlaylistPlayerPage() {
       .get(playlistId)
       .then((detail) => {
         setPlaylist(detail)
-        setCurrentId(resumeVideo(detail.videos)?.id ?? null)
+        const linked = detail.videos.find((v) => v.id === linkStart.current.v && isPlayable(v))
+        setCurrentId(linked?.id ?? resumeVideo(detail.videos)?.id ?? null)
       })
       .catch((err) => setLoadError(apiErrorMessage(err, 'Could not load this playlist')))
   }, [playlistId])
@@ -144,9 +152,15 @@ export default function PlaylistPlayerPage() {
     [playable, currentIndex],
   )
 
-  const { loadError: playerLoadError } = useYouTubePlayer(containerRef, {
+  // the link's start time applies once; switching videos clears it
+  useEffect(() => {
+    if (currentId && linkStart.current.v && currentId !== linkStart.current.v) linkStart.current.t = null
+  }, [currentId])
+  const linkedStart =
+    current && linkStart.current.t !== null && current.id === (linkStart.current.v ?? current.id) ? linkStart.current.t : null
+  const { loadError: playerLoadError, getCurrentTime, seekTo } = useYouTubePlayer(containerRef, {
     videoId: currentId,
-    startSeconds: current ? startPosition(current) : 0,
+    startSeconds: linkedStart ?? (current ? startPosition(current) : 0),
     onReport: ({ videoId, positionSeconds, watchedSeconds }: ProgressReport) =>
       save(videoId, { positionSeconds, watchedSeconds }),
     onEnded: () => goTo(1),
@@ -273,6 +287,23 @@ export default function PlaylistPlayerPage() {
                 )}
               </div>
             </div>
+          )}
+          {current && playlist && (
+            <VideoNotesPanel
+              key={current.id}
+              ctx={{
+                source: 'youtube',
+                videoKey: current.id,
+                containerId: playlistId,
+                containerTitle: playlist.title,
+                videoTitle: current.title,
+              }}
+              getCurrentTime={getCurrentTime}
+              onTimestamp={(t) => {
+                seekTo(t)
+                containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              }}
+            />
           )}
         </section>
 

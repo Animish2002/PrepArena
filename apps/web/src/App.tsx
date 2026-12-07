@@ -24,6 +24,8 @@ import RoadmapPage from './pages/Roadmap'
 import RoadmapTrackPage from './pages/RoadmapTrack'
 import RoadmapTopicPage from './pages/RoadmapTopic'
 import LibraryItemPage from './pages/LibraryItem'
+import NotesHubPage from './pages/NotesHub'
+import NoteViewPage from './pages/NoteView'
 import { useAuthStore } from './store/authStore'
 
 // After auth completes, check if the user was trying to accept a friend invite
@@ -80,6 +82,8 @@ export default function App() {
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/subject/:subject" element={<SubjectPage />} />
             <Route path="/learn/item/:id" element={<LibraryItemPage />} />
+            <Route path="/notes" element={<NotesHubPage />} />
+            <Route path="/notes/:source/:videoKey" element={<NoteViewPage />} />
             {/* old Library links */}
             <Route path="/library" element={<Navigate to="/learn" replace />} />
             <Route path="/library/:id" element={<LibraryRedirect />} />

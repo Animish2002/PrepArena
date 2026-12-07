@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 
 // Official YouTube IFrame Player API, loaded once per page.
 
@@ -181,5 +181,14 @@ export function useYouTubePlayer(containerRef: RefObject<HTMLDivElement | null>,
     }
   }, [flush])
 
-  return { loadError }
+  // For notes: read the playhead and jump to a timestamp
+  const getCurrentTime = useCallback(() => playerRef.current?.getCurrentTime?.() ?? 0, [])
+  const seekTo = useCallback((seconds: number) => {
+    const p = playerRef.current
+    if (!p) return
+    p.seekTo(seconds, true)
+    p.playVideo?.()
+  }, [])
+
+  return { loadError, getCurrentTime, seekTo }
 }

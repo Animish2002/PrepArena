@@ -4,15 +4,19 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // One React for the whole app: workspace packages (BlockNote, Excalidraw…)
+  // must not pick up a second copy from the monorepo root.
+  resolve: { dedupe: ['react', 'react-dom'] },
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
-        // The PDF viewer and its 1.3 MB worker load on demand from the Library;
-        // don't make every visitor download them when the service worker installs.
-        globIgnores: ['**/pdf.worker*', '**/PdfViewer*'],
+        // Precache only the app shell. Heavy on-demand tools (PDF viewer, notes
+        // editor + canvas with their language packs) load when first opened and
+        // are then cached by the browser like any hashed asset.
+        globPatterns: ['index.html', 'manifest.webmanifest', 'registerSW.js', 'assets/index-*.{js,css}', 'favicon.svg'],
       },
       manifest: {
         name: 'PrepArena',

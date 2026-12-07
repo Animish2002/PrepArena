@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   IconArrowLeft,
@@ -16,6 +16,7 @@ import {
 } from '@tabler/icons-react'
 import VideoPlayer from '../components/library/VideoPlayer'
 import { TypeIcon } from '../components/library/TypeIcon'
+import VideoNotesPanel from '../components/notes/VideoNotesPanel'
 import { useFocusBreakWatch } from '../hooks/useFocusBreakWatch'
 import {
   HONEST_WATCH_RATIO,
@@ -50,6 +51,9 @@ const DocxViewer = lazy(() => import('../components/library/DocumentViewers').th
 
 export default function LibraryItemPage() {
   const { id = '' } = useParams<{ id: string }>()
+  // ?t=<seconds>: opened from a note's timestamp
+  const [params] = useSearchParams()
+  const linkT = params.get('t') !== null ? Number(params.get('t')) : null
   const navigate = useNavigate()
   const [item, setItem] = useState<LibraryItem | null>(null)
   const [contentUrl, setContentUrl] = useState<string | null>(null)
@@ -230,7 +234,7 @@ export default function LibraryItemPage() {
                 key={item.id}
                 src={contentUrl}
                 title={item.title}
-                startAt={item.progress?.completed ? 0 : (item.progress?.positionSeconds ?? 0)}
+                startAt={linkT ?? (item.progress?.completed ? 0 : (item.progress?.positionSeconds ?? 0))}
                 onProgress={onVideoProgress}
                 onRefreshSource={refreshSource}
                 onPlayingChange={setPlaying}
@@ -298,6 +302,31 @@ export default function LibraryItemPage() {
                 <NavButton item={prev} dir="prev" />
                 <NavButton item={next} dir="next" />
               </div>
+
+              <VideoNotesPanel
+                key={item.id}
+                ctx={{
+                  source: 'r2',
+                  videoKey: item.id,
+                  containerId: item.collection,
+                  containerTitle: item.collection,
+                  videoTitle: item.title,
+                }}
+                getCurrentTime={
+                  item.kind === 'video' ? () => document.querySelector<HTMLVideoElement>('video')?.currentTime ?? 0 : undefined
+                }
+                onTimestamp={
+                  item.kind === 'video'
+                    ? (t) => {
+                        const v = document.querySelector<HTMLVideoElement>('video')
+                        if (!v) return
+                        v.currentTime = t
+                        void v.play().catch(() => {})
+                        v.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                      }
+                    : undefined
+                }
+              />
 
               {item.description && (
                 <p className="text-sm text-(--color-text-secondary) whitespace-pre-line leading-relaxed p-4 rounded-2xl bg-(--color-surface) border border-(--color-border)">

@@ -427,3 +427,34 @@ export const libraryProgress = sqliteTable('library_progress', {
 }, (table) => [
   primaryKey({ columns: [table.userId, table.itemId] }),
 ])
+
+// ─── Video notes (rich text + canvas, per user per video) ────────────────────
+// One note per user per video, for YouTube videos and uploaded (R2) items.
+// Filed under the playlist / course it was written from so it can be browsed
+// by course in the Notes hub.
+
+export const videoNotes = sqliteTable('video_notes', {
+  userId: text('user_id').notNull().references(() => users.id),
+  // 'youtube' | 'r2'
+  source: text('source').notNull(),
+  // YouTube video id, or library_items.id for uploads
+  videoKey: text('video_key').notNull(),
+  // YouTube playlist id, or the upload's collection name
+  containerId: text('container_id').notNull(),
+  containerTitle: text('container_title').notNull(),
+  videoTitle: text('video_title').notNull(),
+  // BlockNote document (JSON array of blocks)
+  doc: text('doc'),
+  // Excalidraw scene JSON { elements, appState, files }
+  canvas: text('canvas'),
+  // Flattened text of the document, for search and previews
+  plainText: text('plain_text').notNull().default(''),
+  wordCount: integer('word_count').notNull().default(0),
+  // number of drawn elements on the canvas
+  canvasElements: integer('canvas_elements').notNull().default(0),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.source, table.videoKey] }),
+  index('video_notes_user_updated_idx').on(table.userId, table.updatedAt),
+])

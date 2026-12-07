@@ -16,6 +16,7 @@ import {
   IconFlame,
   IconMessageCircle,
   IconPlayerPlay,
+  IconNotebook,
   IconRoute,
 } from '@tabler/icons-react'
 import { useAuthStore, type User } from '../../store/authStore'
@@ -40,6 +41,7 @@ const NAV_ITEMS = [
   { label: 'Roadmap',     to: '/roadmap',    icon: IconRoute },
   { label: 'Problems',    to: '/problems',   icon: IconCode },
   { label: 'Learn',       to: '/learn',      icon: IconPlayerPlay },
+  { label: 'Notes',       to: '/notes',      icon: IconNotebook },
   { label: 'Challenges',  to: '/challenges', icon: IconFlame, newDot: true },
   { label: 'Chat',        to: '/chat',       icon: IconMessageCircle, badge: true, social: true },
   { label: 'Friends',     to: '/friends',    icon: IconUsers, social: true },

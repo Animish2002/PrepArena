@@ -19,6 +19,7 @@ import extensionRouter from './routes/extension'
 import learningRouter from './routes/learning'
 import roadmapRouter from './routes/roadmap'
 import libraryRouter from './routes/library'
+import notesRouter from './routes/notes'
 
 // Durable Object classes must be exported from the main entry point
 export { UserFeed } from './durable/UserFeed'
@@ -64,6 +65,7 @@ app.route('/api/groups', groupsRouter)
 app.route('/api/challenges', challengesRouter)
 app.route('/api/chat', chatRouter)
 app.route('/api/learning', learningRouter)
+app.route('/api/notes', notesRouter)
 app.route('/api/roadmap', roadmapRouter)
 app.route('/internal/battles', internalBattlesRouter)
 app.route('/internal/chat', internalChatRouter)
