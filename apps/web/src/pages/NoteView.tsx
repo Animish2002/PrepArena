@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { IconArrowLeft, IconPlayerPlay, IconTrash, IconBrandYoutube, IconFolder } from '@tabler/icons-react'
+import { IconArrowLeft, IconPlayerPlay, IconTrash, IconBrandYoutube, IconFolder, IconCode } from '@tabler/icons-react'
 import VideoNotesPanel from '../components/notes/VideoNotesPanel'
 import { deleteNote, getNote, watchUrl, type NoteDetail, type NoteSource } from '../lib/notes'
 import { feedback } from '../store/feedbackStore'
@@ -61,7 +61,13 @@ export default function NoteViewPage() {
       <div className="flex flex-col sm:flex-row sm:items-end gap-3">
         <div className="flex-1 min-w-0">
           <p className="flex items-center gap-1.5 text-xs text-(--color-text-secondary)">
-            {note.source === 'youtube' ? <IconBrandYoutube size={14} className="text-red-500" /> : <IconFolder size={14} className="text-(--color-accent)" />}
+            {note.source === 'youtube' ? (
+              <IconBrandYoutube size={14} className="text-red-500" />
+            ) : note.source === 'problem' ? (
+              <IconCode size={14} className="text-emerald-500" />
+            ) : (
+              <IconFolder size={14} className="text-(--color-accent)" />
+            )}
             <span className="truncate">{note.containerTitle}</span>
           </p>
           <h1 className="text-xl sm:text-2xl font-bold text-(--color-text-primary) leading-snug mt-1">{note.videoTitle}</h1>
@@ -71,7 +77,8 @@ export default function NoteViewPage() {
             to={watchUrl(note)}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-(--color-accent) text-white text-sm font-semibold hover:opacity-90"
           >
-            <IconPlayerPlay size={15} /> Watch video
+            {note.source === 'problem' ? <IconCode size={15} /> : <IconPlayerPlay size={15} />}
+            {note.source === 'problem' ? 'Open problem' : 'Watch video'}
           </Link>
           <button
             onClick={remove}

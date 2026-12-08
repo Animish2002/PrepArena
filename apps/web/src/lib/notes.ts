@@ -1,6 +1,6 @@
 import api from './api'
 
-export type NoteSource = 'youtube' | 'r2'
+export type NoteSource = 'youtube' | 'r2' | 'problem'
 
 /** Where a note belongs: the video, and the playlist / course it was written from. */
 export interface NoteContext {
@@ -72,6 +72,7 @@ export async function deleteNote(source: NoteSource, videoKey: string) {
 
 export function watchUrl(n: Pick<NoteContext, 'source' | 'videoKey' | 'containerId'>, t?: number) {
   const time = t !== undefined ? Math.floor(t) : undefined
+  if (n.source === 'problem') return `/problems?problem=${encodeURIComponent(n.videoKey)}`
   if (n.source === 'youtube') {
     return `/learn/${encodeURIComponent(n.containerId)}?v=${encodeURIComponent(n.videoKey)}${time !== undefined ? `&t=${time}` : ''}`
   }
@@ -162,4 +163,42 @@ export function interviewTemplate(topic: string): unknown[] {
     h(3, 'Gotchas'),
     bullet(''),
   ]
+}
+
+/** Coding-interview structure for practice problems. */
+export function problemTemplate(title: string): unknown[] {
+  const h = (level: 2 | 3, text: string) => ({ type: 'heading', props: { level }, content: text })
+  const bullet = (text: string) => ({ type: 'bulletListItem', content: text })
+  const check = (text: string) => ({ type: 'checkListItem', props: { checked: false }, content: text })
+  return [
+    h(2, title.length > 70 ? `${title.slice(0, 67)}…` : title),
+    { type: 'paragraph', content: [{ type: 'text', text: 'Pattern: ', styles: { bold: true } }, { type: 'text', text: 'two pointers / sliding window / DP / graph…', styles: { italic: true } }] },
+    h(3, 'Approach'),
+    { type: 'numberedListItem', content: 'Brute force: idea and why it is too slow' },
+    { type: 'numberedListItem', content: 'Optimal: the key insight that unlocks it' },
+    h(3, 'Complexity'),
+    {
+      type: 'table',
+      content: {
+        type: 'tableContent',
+        rows: [
+          { cells: ['Approach', 'Time', 'Space'] },
+          { cells: ['Brute force', '', ''] },
+          { cells: ['Optimal', '', ''] },
+        ],
+      },
+    },
+    h(3, 'Edge cases'),
+    check('Empty / single element'),
+    check('Duplicates, negatives, overflow'),
+    h(3, 'Code'),
+    { type: 'codeBlock', props: { language: 'java' }, content: '' },
+    h(3, 'Mistakes I made'),
+    bullet(''),
+  ]
+}
+
+/** Old plain-text problem notes → editor blocks (one paragraph per line). */
+export function textToBlocks(text: string): unknown[] {
+  return text.split(/\r?\n/).map((line) => ({ type: 'paragraph', content: line }))
 }

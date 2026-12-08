@@ -11,6 +11,7 @@ import {
   IconX,
   IconFileText,
   IconPencil,
+  IconCode,
 } from '@tabler/icons-react'
 import { listNotes, noteUrl, watchUrl, type NoteSource, type NoteSummary } from '../lib/notes'
 
@@ -65,7 +66,8 @@ function NoteCard({ note, index }: { note: NoteSummary; index: number }) {
           to={watchUrl(note)}
           className="flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-(--color-border) text-(--color-text-primary) hover:border-(--color-accent)/50"
         >
-          <IconPlayerPlay size={12} /> Watch
+          {note.source === 'problem' ? <IconCode size={12} /> : <IconPlayerPlay size={12} />}
+          {note.source === 'problem' ? 'Problem' : 'Watch'}
         </Link>
       </div>
     </motion.div>
@@ -133,7 +135,7 @@ export default function NotesHubPage() {
               <IconNotebook size={28} className="text-(--color-accent)" /> Notes
             </h1>
             <p className="text-sm text-(--color-text-secondary) mt-1">
-              Everything you wrote and drew while watching, filed by playlist and course.
+              Everything you wrote and drew for videos and problems, filed by playlist, course and topic.
             </p>
           </div>
           <div className="flex gap-2">
@@ -173,6 +175,7 @@ export default function NotesHubPage() {
               ['all', 'All', null],
               ['youtube', 'YouTube', IconBrandYoutube],
               ['r2', 'Uploaded', IconFolder],
+              ['problem', 'Problems', IconCode],
             ] as const
           ).map(([f, label, Icon]) => (
             <button
@@ -203,8 +206,9 @@ export default function NotesHubPage() {
           </span>
           <p className="text-base font-semibold text-(--color-text-primary)">{query ? 'No notes match that search' : 'No notes yet'}</p>
           <p className="text-sm text-(--color-text-secondary) max-w-sm">
-            Open any video in <Link to="/learn" className="text-(--color-accent) hover:underline">Learn</Link> and write in the
-            notes panel under the player. Type, dictate, or draw on the canvas.
+            Open any video in <Link to="/learn" className="text-(--color-accent) hover:underline">Learn</Link> or any
+            problem in <Link to="/problems" className="text-(--color-accent) hover:underline">Problems</Link> and use its notes
+            panel. Type, dictate, or draw on the canvas.
           </p>
         </div>
       ) : (
@@ -213,6 +217,8 @@ export default function NotesHubPage() {
             <h2 className="flex items-center gap-2 text-sm font-semibold text-(--color-text-primary)">
               {g.source === 'youtube' ? (
                 <IconBrandYoutube size={18} className="text-red-500" />
+              ) : g.source === 'problem' ? (
+                <IconCode size={18} className="text-emerald-500" />
               ) : (
                 <IconFolder size={18} className="text-(--color-accent)" />
               )}

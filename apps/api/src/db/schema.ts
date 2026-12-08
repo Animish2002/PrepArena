@@ -435,9 +435,9 @@ export const libraryProgress = sqliteTable('library_progress', {
 
 export const videoNotes = sqliteTable('video_notes', {
   userId: text('user_id').notNull().references(() => users.id),
-  // 'youtube' | 'r2'
+  // 'youtube' | 'r2' | 'problem'
   source: text('source').notNull(),
-  // YouTube video id, or library_items.id for uploads
+  // YouTube video id, library_items.id for uploads, or problems.id
   videoKey: text('video_key').notNull(),
   // YouTube playlist id, or the upload's collection name
   containerId: text('container_id').notNull(),

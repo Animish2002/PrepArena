@@ -258,6 +258,24 @@ export default function ProblemsPage() {
   const [difficulty, setDifficulty] = useState<Difficulty>('All')
   const [search, setSearch] = useState('')
   const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null)
+
+  // ?problem=<id> (from a note in the Notes hub) opens that problem's drawer
+  const deepProblem = searchParams.get('problem')
+  useEffect(() => {
+    if (!deepProblem) return
+    api
+      .get<Problem>(`/api/problems/${encodeURIComponent(deepProblem)}`)
+      .then((r) => setSelectedProblem(r.data))
+      .catch(() => {})
+  }, [deepProblem])
+  const closeDrawer = () => {
+    setSelectedProblem(null)
+    if (deepProblem) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('problem')
+      setSearchParams(next, { replace: true })
+    }
+  }
   const [mcqProblem, setMcqProblem] = useState<Problem | null>(null)
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
 
@@ -631,7 +649,7 @@ export default function ProblemsPage() {
       </div>
 
       {/* ── Problem drawer (coding/sql only) ──────────────────────────────── */}
-      <ProblemDrawer problem={selectedProblem} onClose={() => setSelectedProblem(null)} />
+      <ProblemDrawer problem={selectedProblem} onClose={closeDrawer} />
 
       {/* ── MCQ modal ─────────────────────────────────────────────────────── */}
       <AnimatePresence>

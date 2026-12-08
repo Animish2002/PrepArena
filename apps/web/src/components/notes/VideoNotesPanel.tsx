@@ -23,6 +23,8 @@ import { feedback } from '../../store/feedbackStore'
 import {
   getNote,
   interviewTemplate,
+  problemTemplate,
+  textToBlocks,
   saveNote,
   type CanvasScene,
   type NoteContext,
@@ -44,8 +46,10 @@ interface VideoNotesPanelProps {
   getCurrentTime?: () => number
   /** Jump the video when a timestamp in the notes is clicked */
   onTimestamp?: (seconds: number) => void
-  /** 'panel' sits under a player; 'page' fills the Notes hub view */
-  variant?: 'panel' | 'page'
+  /** 'panel' sits under a player; 'page' fills the Notes hub view; 'drawer' fits the problem drawer */
+  variant?: 'panel' | 'page' | 'drawer'
+  /** Plain text to start from when no note exists yet (old problem notes) */
+  seedText?: string
   /** Called after each successful save */
   onSaved?: (info: { wordCount: number; canvasElements: number } | null) => void
 }
@@ -67,7 +71,14 @@ function wordMilestone(key: string, words: number) {
   }
 }
 
-export default function VideoNotesPanel({ ctx, getCurrentTime, onTimestamp, variant = 'panel', onSaved }: VideoNotesPanelProps) {
+export default function VideoNotesPanel({
+  ctx,
+  getCurrentTime,
+  onTimestamp,
+  variant = 'panel',
+  onSaved,
+  seedText,
+}: VideoNotesPanelProps) {
   const { theme } = useTheme()
   const dark = theme === 'dark'
   const [loaded, setLoaded] = useState<NoteDetail | null | undefined>(undefined)
@@ -118,12 +129,21 @@ export default function VideoNotesPanel({ ctx, getCurrentTime, onTimestamp, vari
         if (cancelled) return
         latestDoc.current = n?.doc ?? null
         latestCanvas.current = n?.canvas ?? null
+        // First open of a problem with old plain notes: carry them over and save
+        if (!n && seedText?.trim()) {
+          const doc = textToBlocks(seedText)
+          latestDoc.current = doc
+          pending.current = { doc, plainText: seedText }
+          timer.current = window.setTimeout(() => void flush(), SAVE_DELAY_MS)
+        }
         setLoaded(n)
       })
       .catch(() => !cancelled && setLoaded(null))
     return () => {
       cancelled = true
     }
+    // seedText is read once per note
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctx.source, ctx.videoKey])
 
   const flush = useCallback(async () => {
@@ -258,7 +278,11 @@ export default function VideoNotesPanel({ ctx, getCurrentTime, onTimestamp, vari
             <button
               className={toolBtn}
               aria-label="Template"
-              onClick={() => editorRef.current?.insertBlocks(interviewTemplate(ctx.videoTitle))}
+              onClick={() =>
+                editorRef.current?.insertBlocks(
+                  ctx.source === 'problem' ? problemTemplate(ctx.videoTitle) : interviewTemplate(ctx.videoTitle),
+                )
+              }
               title="Insert an interview-ready structure"
             >
               <IconTemplate size={14} /> <span className="hidden @3xl:inline">Template</span>
@@ -286,7 +310,7 @@ export default function VideoNotesPanel({ ctx, getCurrentTime, onTimestamp, vari
 
         <div className="flex-1" />
         <span className="text-[11px] mr-1 whitespace-nowrap">{statusView}</span>
-        {variant === 'panel' && (
+        {variant !== 'page' && (
           <Link to="/notes" className={toolBtn} aria-label="All notes" title="All my notes">
             <IconNotebook size={14} /> <span className="hidden @3xl:inline">All notes</span>
           </Link>
@@ -307,7 +331,13 @@ export default function VideoNotesPanel({ ctx, getCurrentTime, onTimestamp, vari
       {/* content */}
       <div
         className={`relative ${
-          full ? 'flex-1 min-h-0' : variant === 'page' ? 'h-[calc(100dvh-15rem)] min-h-[480px]' : 'h-[460px] sm:h-[520px]'
+          full
+            ? 'flex-1 min-h-0'
+            : variant === 'page'
+              ? 'h-[calc(100dvh-15rem)] min-h-[480px]'
+              : variant === 'drawer'
+                ? 'h-[420px]'
+                : 'h-[460px] sm:h-[520px]'
         }`}
       >
         {loaded === undefined ? (

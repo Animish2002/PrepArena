@@ -15,7 +15,8 @@ const PREVIEW_CHARS = 240
 const router = new Hono<AppEnv>()
 router.use('*', authMiddleware)
 
-const sourceSchema = z.enum(['youtube', 'r2'])
+// youtube / r2 = video notes; problem = notes on a practice problem
+const sourceSchema = z.enum(['youtube', 'r2', 'problem'])
 const keySchema = z.string().trim().min(1).max(120)
 
 const byteLength = (s: string) => new TextEncoder().encode(s).length
@@ -42,7 +43,7 @@ router.get('/', async (c) => {
   const source = c.req.query('source')
   const q = c.req.query('q')?.trim().slice(0, 100)
   const conditions = [eq(videoNotes.userId, c.get('userId'))]
-  if (source === 'youtube' || source === 'r2') conditions.push(eq(videoNotes.source, source))
+  if (source === 'youtube' || source === 'r2' || source === 'problem') conditions.push(eq(videoNotes.source, source))
   if (q) {
     const pattern = `%${q}%`
     conditions.push(

@@ -16,6 +16,8 @@ import { useSolveTimer, formatElapsed } from '../../hooks/useSolveTimer'
 import { useFeedStore } from '../../store/feedStore'
 import TheoryContent from './TheoryContent'
 import api from '../../lib/api'
+import VideoNotesPanel from '../notes/VideoNotesPanel'
+import { subjectLabel } from '../../lib/subjects'
 
 interface ProblemDrawerProps {
   problem: Problem | null
@@ -164,21 +166,20 @@ export default function ProblemDrawer({
   const [phase, setPhase] = useState<Phase>('idle')
   const [selectedConfidence, setSelectedConfidence] = useState<number | null>(null)
   const [xpGained, setXpGained] = useState(0)
-  const [notes, setNotes] = useState('')
-  const [notesSaved, setNotesSaved] = useState(false)
+  // Old plain-text notes (problem_notes); null until fetched. Seeds the rich notes once.
+  const [notes, setNotes] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [showShare, setShowShare] = useState(false)
   const [theoryContent, setTheoryContent] = useState<string>('')
   const [showFullContent, setShowFullContent] = useState(false)
 
   const timerResultRef = useRef<{ started_at: number; duration_seconds: number } | null>(null)
-  const notesTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
     if (!problem) return
     setPhase(isTheory ? 'theory' : 'idle')
     setSelectedConfidence(null)
-    setNotesSaved(false)
+    setNotes(null)
     setXpGained(0)
     setShowFullContent(false)
     resetTimer()
@@ -192,7 +193,7 @@ export default function ProblemDrawer({
           setTheoryContent(r.data.content ?? '')
           setNotes(r.data.notes?.content ?? '')
         })
-        .catch(() => {})
+        .catch(() => setNotes(''))
     } else {
       // Coding: check if timer was running (resume after navigation)
       const saved = sessionStorage.getItem(`preparena_timer_${problem.id}`)
@@ -203,7 +204,7 @@ export default function ProblemDrawer({
       api
         .get<{ notes: { content: string } | null }>(`/api/problems/${problem.id}`)
         .then((r) => setNotes(r.data.notes?.content ?? ''))
-        .catch(() => {})
+        .catch(() => setNotes(''))
     }
   }, [problem?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -254,20 +255,6 @@ export default function ProblemDrawer({
     }
   }
 
-  const handleNotesChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setNotes(e.target.value)
-    setNotesSaved(false)
-    clearTimeout(notesTimeoutRef.current)
-    notesTimeoutRef.current = setTimeout(() => {
-      if (problem) {
-        api
-          .put(`/api/problems/${problem.id}/notes`, { content: e.target.value })
-          .then(() => setNotesSaved(true))
-          .catch(() => {})
-      }
-    }, 800)
-  }
-
   const isBookmarked = problem ? (bookmarks[problem.id] ?? false) : false
   const progress = problem ? userProgress[problem.id] : null
 
@@ -293,7 +280,7 @@ export default function ProblemDrawer({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-            className="fixed inset-y-0 right-0 z-50 w-full max-w-md flex flex-col bg-(--color-surface) border-l border-(--color-border) shadow-2xl"
+            className="fixed inset-y-0 right-0 z-50 w-full max-w-md lg:max-w-xl flex flex-col bg-(--color-surface) border-l border-(--color-border) shadow-2xl"
           >
             {/* ── Header ────────────────────────────────────────────────────── */}
             <div className="shrink-0 border-b border-(--color-border) p-4">
@@ -537,28 +524,20 @@ export default function ProblemDrawer({
                 </div>
               )}
 
-              {/* Notes — always visible (except success) */}
-              {phase !== 'success' && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-(--color-text-secondary) uppercase tracking-wider">
-                      Notes
-                    </label>
-                    {notesSaved && (
-                      <span className="text-xs text-emerald-500 flex items-center gap-1">
-                        <IconCheck size={11} />
-                        Saved
-                      </span>
-                    )}
-                  </div>
-                  <textarea
-                    value={notes}
-                    onChange={handleNotesChange}
-                    placeholder="Jot down your approach, key insights, or things to remember…"
-                    rows={5}
-                    className="w-full resize-none rounded-xl border border-(--color-border) bg-(--color-bg) text-sm text-(--color-text-primary) p-3 placeholder:text-(--color-text-secondary)/60 focus:outline-none focus:ring-2 focus:ring-(--color-accent)/40 transition-shadow"
-                  />
-                </div>
+              {/* Notes: same rich notes + canvas + voice typing as video lectures */}
+              {phase !== 'success' && problem && notes !== null && (
+                <VideoNotesPanel
+                  key={problem.id}
+                  variant="drawer"
+                  ctx={{
+                    source: 'problem',
+                    videoKey: problem.id,
+                    containerId: `${problem.subject ?? 'dsa'}:${problem.topic}`,
+                    containerTitle: `${subjectLabel(problem.subject ?? 'dsa')} · ${problem.topic}`,
+                    videoTitle: problem.title,
+                  }}
+                  seedText={notes}
+                />
               )}
             </div>
           </motion.aside>
