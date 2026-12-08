@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Outlet, Navigate, useLocation } from 'react-router-dom'
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useAuthStore } from '../../store/authStore'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
@@ -55,12 +55,14 @@ export default function AppLayout() {
               : 'overflow-y-auto px-4 pt-4 pb-20 md:px-6 md:pt-6 lg:pb-6'
           }`}
         >
-          <AnimatePresence mode="wait">
-            <motion.div
+          {/* Enter-only page transition. An exit animation (AnimatePresence
+              mode="wait") could stall: <Outlet> inside the exiting wrapper
+              already renders the new route, which then stayed at opacity 0
+              until clicked. Remounting by key with a short fade-in can't stick. */}
+          <motion.div
               key={location.pathname}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
               className={
                 location.pathname.startsWith('/problems') ||
@@ -71,8 +73,7 @@ export default function AppLayout() {
               }
             >
               <Outlet />
-            </motion.div>
-          </AnimatePresence>
+          </motion.div>
         </main>
       </div>
     </div>
